@@ -51,6 +51,7 @@ export type BusinessDashboard = {
     Transaction,
     "id" | "description" | "amount" | "type" | "transactionDate"
   >[];
+  hasMoreTransactions: boolean;
 };
 
 export async function getBusinessDashboard(
@@ -143,48 +144,58 @@ async function getBusinessDashboardByOwner(
     return null;
   }
 
-  const [accountTotals, recentTransactions] = await Promise.all([
-    db
-      .select({
-        code: accounts.code,
-        type: accounts.type,
-        debit: sql<number>`coalesce(sum(${journalEntryLines.debit}), 0)`.mapWith(
-          Number,
-        ),
-        credit:
-          sql<number>`coalesce(sum(${journalEntryLines.credit}), 0)`.mapWith(
-            Number,
+  const [accountTotals, recentTransactions, transactionCounts] =
+    await Promise.all([
+      db
+        .select({
+          code: accounts.code,
+          type: accounts.type,
+          debit:
+            sql<number>`coalesce(sum(${journalEntryLines.debit}), 0)`.mapWith(
+              Number,
+            ),
+          credit:
+            sql<number>`coalesce(sum(${journalEntryLines.credit}), 0)`.mapWith(
+              Number,
+            ),
+        })
+        .from(journalEntries)
+        .innerJoin(
+          journalEntryLines,
+          eq(journalEntryLines.journalEntryId, journalEntries.id),
+        )
+        .innerJoin(accounts, eq(accounts.id, journalEntryLines.accountId))
+        .where(
+          and(
+            eq(journalEntries.businessId, businessId),
+            eq(accounts.businessId, businessId),
           ),
-      })
-      .from(journalEntries)
-      .innerJoin(
-        journalEntryLines,
-        eq(journalEntryLines.journalEntryId, journalEntries.id),
-      )
-      .innerJoin(accounts, eq(accounts.id, journalEntryLines.accountId))
-      .where(
-        and(
-          eq(journalEntries.businessId, businessId),
-          eq(accounts.businessId, businessId),
-        ),
-      )
-      .groupBy(accounts.id, accounts.code, accounts.type),
-    db
-      .select({
-        id: transactions.id,
-        description: transactions.description,
-        amount: transactions.amount,
-        type: transactions.type,
-        transactionDate: transactions.transactionDate,
-      })
-      .from(transactions)
-      .where(eq(transactions.businessId, businessId))
-      .orderBy(
-        desc(transactions.transactionDate),
-        desc(transactions.createdAt),
-      )
-      .limit(RECENT_TRANSACTIONS_LIMIT),
-  ]);
+        )
+        .groupBy(accounts.id, accounts.code, accounts.type),
+      db
+        .select({
+          id: transactions.id,
+          description: transactions.description,
+          amount: transactions.amount,
+          type: transactions.type,
+          transactionDate: transactions.transactionDate,
+        })
+        .from(transactions)
+        .where(eq(transactions.businessId, businessId))
+        .orderBy(
+          desc(transactions.transactionDate),
+          desc(transactions.createdAt),
+        )
+        .limit(RECENT_TRANSACTIONS_LIMIT),
+      db
+        .select({
+          count: sql<number>`count(*)`.mapWith(Number),
+        })
+        .from(transactions)
+        .where(eq(transactions.businessId, businessId)),
+    ]);
+
+  const transactionCount = transactionCounts[0]?.count ?? 0;
 
   let cashBalance = 0;
   let bankBalance = 0;
@@ -216,5 +227,6 @@ async function getBusinessDashboardByOwner(
     totalSales,
     totalExpenses,
     recentTransactions,
+    hasMoreTransactions: transactionCount > RECENT_TRANSACTIONS_LIMIT,
   };
 }

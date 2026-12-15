@@ -30,8 +30,14 @@ function SummaryCard({ label, value }: SummaryCardProps) {
 export async function BusinessDashboard({ params }: BusinessDashboardProps) {
   const { businessId } = await params;
   const dashboard = await getBusinessDashboard(businessId);
-  const { business, cashBalance, bankBalance, totalSales, totalExpenses } =
-    dashboard;
+  const {
+    business,
+    cashBalance,
+    bankBalance,
+    totalSales,
+    totalExpenses,
+    hasMoreTransactions,
+  } = dashboard;
   const hasTransactions = dashboard.recentTransactions.length > 0;
   const summaryCards = [
     { label: "Cash balance", value: cashBalance },
@@ -93,7 +99,7 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
           >
             Recent transactions
           </h2>
-          {hasTransactions ? (
+          {hasMoreTransactions ? (
             <Link
               href={`/businesses/${business.id}/transactions`}
               className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
