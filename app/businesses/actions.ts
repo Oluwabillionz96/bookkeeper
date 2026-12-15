@@ -18,6 +18,7 @@ import {
 import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
 import { type PurchasesBook } from "@/libs/purchases-book";
+import { type PurchasesReturnsBook } from "@/libs/purchases-returns-book";
 import { type SalesReturnsBook } from "@/libs/sales-returns-book";
 import { type SalesBook } from "@/libs/sales-book";
 import { logError } from "@/libs/errors";
@@ -25,6 +26,7 @@ import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 import { getCashBookByOwner } from "@/services/cash-book";
 import { getPurchasesBookByOwner } from "@/services/purchases-book";
+import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-book";
 import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
 import { getSalesBookByOwner } from "@/services/sales-book";
 import { ACCOUNT_CODES } from "@/services/transaction";
@@ -201,6 +203,27 @@ export async function getSalesReturnsBook(
   return salesReturnsBook;
 }
 
+export async function getPurchasesReturnsBook(
+  businessId: string,
+): Promise<PurchasesReturnsBook> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const purchasesReturnsBook = await getPurchasesReturnsBookByOwnerCached(
+    session.userId,
+    businessId,
+  );
+
+  if (!purchasesReturnsBook) {
+    notFound();
+  }
+
+  return purchasesReturnsBook;
+}
+
 export async function createBusiness(input: {
   name: string;
 }): Promise<CreateBusinessResult> {
@@ -292,6 +315,17 @@ async function getSalesReturnsBookByOwnerCached(
   cacheLife("minutes");
 
   return getSalesReturnsBookByOwner({ userId, businessId });
+}
+
+async function getPurchasesReturnsBookByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<PurchasesReturnsBook | null> {
+  "use cache";
+  cacheTag(`purchases-returns-book:${businessId}`);
+  cacheLife("minutes");
+
+  return getPurchasesReturnsBookByOwner({ userId, businessId });
 }
 
 async function getBusinessDashboardByOwner(

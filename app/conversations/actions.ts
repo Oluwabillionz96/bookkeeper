@@ -503,6 +503,12 @@ export async function confirmConversationTransaction(
       revalidateTag(`sales-returns-book:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(
+        `purchases-returns-book:${result.conversation.businessId}`,
+        {
+          expire: 0,
+        },
+      );
     }
 
     return result;

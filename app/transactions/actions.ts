@@ -70,6 +70,7 @@ export async function recordTransaction(
     updateTag(`sales-book:${parsed.data.businessId}`);
     updateTag(`purchases-book:${parsed.data.businessId}`);
     updateTag(`sales-returns-book:${parsed.data.businessId}`);
+    updateTag(`purchases-returns-book:${parsed.data.businessId}`);
 
     return { status: "success", transaction };
   } catch (error) {
