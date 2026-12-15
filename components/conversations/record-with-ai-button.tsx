@@ -8,9 +8,17 @@ import { createConversation } from "@/app/conversations/actions";
 
 type RecordWithAiButtonProps = {
   businessId: string;
+  label?: string;
+  pendingLabel?: string;
+  className?: string;
 };
 
-export function RecordWithAiButton({ businessId }: RecordWithAiButtonProps) {
+export function RecordWithAiButton({
+  businessId,
+  label = "Record with AI",
+  pendingLabel = "Starting...",
+  className = "inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto",
+}: RecordWithAiButtonProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +70,7 @@ export function RecordWithAiButton({ businessId }: RecordWithAiButtonProps) {
         type="button"
         onClick={() => void startConversation()}
         disabled={pending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        className={className}
       >
         {pending ? (
           <LoaderCircle
@@ -72,7 +80,7 @@ export function RecordWithAiButton({ businessId }: RecordWithAiButtonProps) {
         ) : (
           <Sparkles aria-hidden="true" className="h-4 w-4" />
         )}
-        {pending ? "Starting…" : "Record with AI"}
+        {pending ? pendingLabel : label}
       </button>
       {error ? (
         <p

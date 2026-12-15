@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { Transaction } from "@/db/schema";
 import { formatDate, formatNaira } from "@/libs/format";
 
+import { RecordWithAiButton } from "./record-with-ai-button";
+
 type ConversationTransactionSuccessProps = {
   transaction: Transaction;
 };
@@ -35,13 +37,21 @@ export function ConversationTransactionSuccess({
         {formatDate(transaction.transactionDate)}
       </p>
 
-      <Link
-        href={`/businesses/${transaction.businessId}/transactions?transactionId=${transaction.id}`}
-        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
-      >
-        View transaction
-        <ArrowUpRight aria-hidden="true" className="size-4" />
-      </Link>
+      <div className="mt-4 flex flex-col items-start gap-2">
+        <Link
+          href={`/businesses/${transaction.businessId}/transactions?transactionId=${transaction.id}`}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+        >
+          View transaction
+          <ArrowUpRight aria-hidden="true" className="size-4" />
+        </Link>
+        <RecordWithAiButton
+          businessId={transaction.businessId}
+          label="Add another transaction"
+          pendingLabel="Starting..."
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      </div>
 
       <p className="mt-3 text-[12px] leading-5 text-muted">
         This conversation is now read-only.
