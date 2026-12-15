@@ -3,12 +3,13 @@ import Link from "next/link";
 
 import { getBusinessTransactions, getSalesBook } from "@/app/businesses/actions";
 import { fieldClass } from "@/components/auth/field-styles";
+import { SummaryCard } from "@/components/books/summary-card";
 import {
   filterSalesBookEntries,
   getSalesBookTotals,
   type SalesBookFilters,
 } from "@/libs/sales-book";
-import { formatDateInput, formatNaira } from "@/libs/format";
+import { formatDateRangeLabel } from "@/libs/format";
 
 import { SalesBookTable } from "./sales-book-table";
 
@@ -17,55 +18,6 @@ type SalesBookViewProps = {
   filters: SalesBookFilters;
   selectedTransactionId: string | null;
 };
-
-type SummaryCardProps = {
-  label: string;
-  value: number;
-  hint: string;
-  tone?: "default" | "received";
-  format?: "naira" | "count";
-};
-
-function SummaryCard({
-  label,
-  value,
-  hint,
-  tone = "default",
-  format = "naira",
-}: SummaryCardProps) {
-  const valueClass =
-    tone === "received" ? "text-success-text" : "text-foreground";
-
-  return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-4">
-      <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
-        {label}
-      </dt>
-      <dd
-        className={`mt-2 font-display text-[1.45rem] leading-none tracking-[-0.01em] tabular-nums ${valueClass}`}
-      >
-        {format === "count" ? value : formatNaira(value)}
-      </dd>
-      <p className="mt-2 text-[11px] text-subtle">{hint}</p>
-    </div>
-  );
-}
-
-function getPeriodLabel(filters: SalesBookFilters) {
-  if (filters.from && filters.to) {
-    return `${formatDateInput(filters.from)} – ${formatDateInput(filters.to)}`;
-  }
-
-  if (filters.from) {
-    return `From ${formatDateInput(filters.from)}`;
-  }
-
-  if (filters.to) {
-    return `Through ${formatDateInput(filters.to)}`;
-  }
-
-  return "All dates";
-}
 
 export async function SalesBookView({
   params,
@@ -84,7 +36,7 @@ export async function SalesBookView({
     filters.to !== null ||
     filters.saleType !== "all";
   const clearHref = `/businesses/${businessId}/sales-book`;
-  const periodLabel = getPeriodLabel(filters);
+  const periodLabel = formatDateRangeLabel(filters);
   const transactionIsInView =
     selectedTransactionId !== null &&
     filteredEntries.some(

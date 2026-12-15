@@ -3,12 +3,13 @@ import Link from "next/link";
 
 import { getBusinessTransactions, getCashBook } from "@/app/businesses/actions";
 import { fieldClass } from "@/components/auth/field-styles";
+import { SummaryCard } from "@/components/books/summary-card";
 import {
   filterCashBookEntries,
   getCashBookTotals,
   type CashBookFilters,
 } from "@/libs/cash-book";
-import { formatDateInput, formatNaira } from "@/libs/format";
+import { formatDateRangeLabel } from "@/libs/format";
 
 import { CashBookTable } from "./cash-book-table";
 
@@ -17,57 +18,6 @@ type CashBookViewProps = {
   filters: CashBookFilters;
   selectedTransactionId: string | null;
 };
-
-type SummaryCardProps = {
-  label: string;
-  value: number;
-  hint: string;
-  tone?: "default" | "received" | "paid";
-};
-
-function SummaryCard({
-  label,
-  value,
-  hint,
-  tone = "default",
-}: SummaryCardProps) {
-  const valueClass =
-    tone === "received"
-      ? "text-success-text"
-      : tone === "paid"
-        ? "text-error"
-        : "text-foreground";
-
-  return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-4">
-      <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
-        {label}
-      </dt>
-      <dd
-        className={`mt-2 font-display text-[1.45rem] leading-none tracking-[-0.01em] tabular-nums ${valueClass}`}
-      >
-        {formatNaira(value)}
-      </dd>
-      <p className="mt-2 text-[11px] text-subtle">{hint}</p>
-    </div>
-  );
-}
-
-function getPeriodLabel(filters: CashBookFilters) {
-  if (filters.from && filters.to) {
-    return `${formatDateInput(filters.from)} – ${formatDateInput(filters.to)}`;
-  }
-
-  if (filters.from) {
-    return `From ${formatDateInput(filters.from)}`;
-  }
-
-  if (filters.to) {
-    return `Through ${formatDateInput(filters.to)}`;
-  }
-
-  return "All dates";
-}
 
 export async function CashBookView({
   params,
@@ -87,7 +37,7 @@ export async function CashBookView({
     filters.account !== "all" ||
     filters.money !== "all";
   const clearHref = `/businesses/${businessId}/cash-book`;
-  const periodLabel = getPeriodLabel(filters);
+  const periodLabel = formatDateRangeLabel(filters);
   const transactionIsInView =
     selectedTransactionId !== null &&
     filteredEntries.some(

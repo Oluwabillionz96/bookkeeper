@@ -8,6 +8,7 @@ import {
   type CashBookFilters,
   type CashBookMoneyFilter,
 } from "@/libs/cash-book";
+import { toParamValue } from "@/libs/search-params";
 
 export const metadata: Metadata = {
   title: "Cash book | Bookkeeper",
@@ -19,10 +20,6 @@ export const instant = false;
 type CashBookPageProps = PageProps<"/businesses/[businessId]/cash-book">;
 
 type SearchParamValue = string | string[] | undefined;
-
-function toParamValue(value: SearchParamValue) {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
 
 function toAccountFilter(value: SearchParamValue): CashBookAccountFilter {
   return value === "cash" || value === "bank" ? value : "all";

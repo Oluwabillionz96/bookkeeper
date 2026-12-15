@@ -7,6 +7,7 @@ import {
   type SalesBookFilters,
   type SalesBookSaleTypeFilter,
 } from "@/libs/sales-book";
+import { toParamValue } from "@/libs/search-params";
 
 export const metadata: Metadata = {
   title: "Sales book | Bookkeeper",
@@ -18,10 +19,6 @@ export const instant = false;
 type SalesBookPageProps = PageProps<"/businesses/[businessId]/sales-book">;
 
 type SearchParamValue = string | string[] | undefined;
-
-function toParamValue(value: SearchParamValue) {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
 
 function toSaleTypeFilter(value: SearchParamValue): SalesBookSaleTypeFilter {
   return value === "cash" || value === "credit" ? value : "all";

@@ -29,3 +29,22 @@ export function formatDate(date: Date) {
 export function formatDateInput(value: string) {
   return dateInputFormatter.format(new Date(`${value}T00:00:00Z`));
 }
+
+export function formatDateRangeLabel(filters: {
+  from: string | null;
+  to: string | null;
+}) {
+  if (filters.from && filters.to) {
+    return `${formatDateInput(filters.from)} – ${formatDateInput(filters.to)}`;
+  }
+
+  if (filters.from) {
+    return `From ${formatDateInput(filters.from)}`;
+  }
+
+  if (filters.to) {
+    return `Through ${formatDateInput(filters.to)}`;
+  }
+
+  return "All dates";
+}
