@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { useMemo } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
@@ -14,40 +14,58 @@ type GeneralJournalTableProps = {
   initialSelectedTransactionId?: string | null;
 };
 
+type JournalRow =
+  | { kind: "entry"; key: string; entry: GeneralJournalEntry }
+  | { kind: "line"; key: string; entry: GeneralJournalEntry; line: GeneralJournalEntry["lines"][number] };
+
 export function GeneralJournalTable({
   entries,
   transactions,
   initialSelectedTransactionId = null,
 }: GeneralJournalTableProps) {
+  const rows = useMemo<JournalRow[]>(() => {
+    const flat: JournalRow[] = [];
+    for (const entry of entries) {
+      flat.push({ kind: "entry", key: `entry:${entry.journalEntryId}`, entry });
+      for (const line of entry.lines) {
+        flat.push({ kind: "line", key: `line:${line.id}`, entry, line });
+      }
+    }
+    return flat;
+  }, [entries]);
+
+  const byKey = useMemo(
+    () => new Map(rows.map((row) => [row.key, row])),
+    [rows],
+  );
+  const rowKeys = useMemo(() => rows.map((row) => row.key), [rows]);
+
+  const estimateSize = useMemo(
+    () =>
+      (index: number) =>
+        rows[index]?.kind === "entry" ? 66 : 45,
+    [rows],
+  );
+
   return (
     <BookTable
       transactions={transactions}
       initialSelectedTransactionId={initialSelectedTransactionId}
       caption="Journal entries with debit and credit account lines"
-      header={
-        <tr>
-          <th scope="col" className="px-4 py-3 font-medium">
-            Date
-          </th>
-          <th scope="col" className="px-4 py-3 font-medium">
-            Description
-          </th>
-          <th scope="col" className="px-4 py-3 font-medium">
-            Account
-          </th>
-          <th scope="col" className="px-4 py-3 text-right font-medium">
-            Debit
-          </th>
-          <th scope="col" className="px-4 py-3 text-right font-medium">
-            Credit
-          </th>
-        </tr>
-      }
-    >
-      {(openDetails) =>
-        entries.map((entry, entryIndex) => (
-          <Fragment key={entry.journalEntryId}>
-            <tr className="group relative bg-surface-muted/60 hover:bg-surface-muted focus-within:bg-surface-muted">
+      columnCount={5}
+      rowKeys={rowKeys}
+      estimateSize={estimateSize}
+      renderRow={(rowKey, openDetails, ref) => {
+        const row = byKey.get(rowKey);
+        if (!row) return null;
+
+        if (row.kind === "entry") {
+          const entry = row.entry;
+          return (
+            <tr
+              ref={ref}
+              className="group relative border-b border-border bg-surface-muted/60 hover:bg-surface-muted focus-within:bg-surface-muted"
+            >
               <td className="whitespace-nowrap px-4 py-3 text-muted">
                 {formatDate(entry.transactionDate)}
               </td>
@@ -66,29 +84,36 @@ export function GeneralJournalTable({
               <td className="px-4 py-3" aria-hidden="true" />
               <td className="px-4 py-3" aria-hidden="true" />
             </tr>
-            {entry.lines.map((line) => (
-              <tr
-                key={line.id}
-                className={
-                  entryIndex === entries.length - 1
-                    ? "transition last:border-b-0 hover:bg-surface-muted"
-                    : "transition hover:bg-surface-muted"
-                }
-              >
-                <td className="px-4 py-3" aria-hidden="true" />
-                <td className="px-4 py-3" aria-hidden="true" />
-                <td className="px-4 py-3">{line.accountName}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
-                  {line.debit > 0 ? formatNaira(line.debit) : "—"}
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
-                  {line.credit > 0 ? formatNaira(line.credit) : "—"}
-                </td>
-              </tr>
-            ))}
-          </Fragment>
-        ))
+          );
+        }
+
+        const { line } = row;
+        return (
+          <tr
+            ref={ref}
+            className="border-b border-border transition hover:bg-surface-muted"
+          >
+            <td className="px-4 py-3" aria-hidden="true" />
+            <td className="px-4 py-3" aria-hidden="true" />
+            <td className="px-4 py-3">{line.accountName}</td>
+            <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
+              {line.debit > 0 ? formatNaira(line.debit) : "—"}
+            </td>
+            <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
+              {line.credit > 0 ? formatNaira(line.credit) : "—"}
+            </td>
+          </tr>
+        );
+      }}
+      header={
+        <tr>
+          <th scope="col" className="px-4 py-3 font-medium">Date</th>
+          <th scope="col" className="px-4 py-3 font-medium">Description</th>
+          <th scope="col" className="px-4 py-3 font-medium">Account</th>
+          <th scope="col" className="px-4 py-3 text-right font-medium">Debit</th>
+          <th scope="col" className="px-4 py-3 text-right font-medium">Credit</th>
+        </tr>
       }
-    </BookTable>
+    />
   );
 }

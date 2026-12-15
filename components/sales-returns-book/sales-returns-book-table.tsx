@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
 import { formatDate, formatNaira } from "@/libs/format";
@@ -12,14 +14,8 @@ type SalesReturnsBookTableProps = {
 };
 
 function getReturnTypeLabel(returnType: SalesReturnsBookEntry["returnType"]) {
-  if (returnType === "cash") {
-    return "Cash refund";
-  }
-
-  if (returnType === "bank") {
-    return "Bank refund";
-  }
-
+  if (returnType === "cash") return "Cash refund";
+  if (returnType === "bank") return "Bank refund";
   return "Credit adjustment";
 }
 
@@ -28,33 +24,27 @@ export function SalesReturnsBookTable({
   transactions,
   initialSelectedTransactionId = null,
 }: SalesReturnsBookTableProps) {
+  const byId = useMemo(
+    () => new Map(entries.map((entry) => [entry.id, entry])),
+    [entries],
+  );
+  const rowKeys = useMemo(() => entries.map((entry) => entry.id), [entries]);
+
   return (
     <BookTable
       transactions={transactions}
       initialSelectedTransactionId={initialSelectedTransactionId}
       caption="Sales return transactions with return type and amount"
-      header={
-        <tr>
-          <th scope="col" className="px-4 py-3 font-medium">
-            Date
-          </th>
-          <th scope="col" className="px-4 py-3 font-medium">
-            Description
-          </th>
-          <th scope="col" className="px-4 py-3 text-right font-medium">
-            Return amount
-          </th>
-          <th scope="col" className="px-4 py-3 font-medium">
-            Return type
-          </th>
-        </tr>
-      }
-    >
-      {(openDetails) =>
-        entries.map((entry) => (
+      columnCount={4}
+      rowKeys={rowKeys}
+      estimateSize={57}
+      renderRow={(rowKey, openDetails, ref) => {
+        const entry = byId.get(rowKey);
+        if (!entry) return null;
+        return (
           <tr
-            key={entry.id}
-            className="group relative transition hover:bg-surface-muted focus-within:bg-surface-muted"
+            ref={ref}
+            className="group relative border-b border-border transition hover:bg-surface-muted focus-within:bg-surface-muted"
           >
             <td className="whitespace-nowrap px-4 py-4 text-muted">
               {formatDate(entry.transactionDate)}
@@ -74,8 +64,16 @@ export function SalesReturnsBookTable({
               </span>
             </td>
           </tr>
-        ))
+        );
+      }}
+      header={
+        <tr>
+          <th scope="col" className="px-4 py-3 font-medium">Date</th>
+          <th scope="col" className="px-4 py-3 font-medium">Description</th>
+          <th scope="col" className="px-4 py-3 text-right font-medium">Return amount</th>
+          <th scope="col" className="px-4 py-3 font-medium">Return type</th>
+        </tr>
       }
-    </BookTable>
+    />
   );
 }

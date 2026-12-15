@@ -22,7 +22,7 @@ export function TransactionListItem({
   const transactionIsMoneyIn = isMoneyIn(transaction.type);
 
   return (
-    <li>
+    <div>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -62,6 +62,6 @@ export function TransactionListItem({
           />
         </div>
       </button>
-    </li>
+    </div>
   );
 }

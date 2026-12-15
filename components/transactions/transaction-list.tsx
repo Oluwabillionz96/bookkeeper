@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 
@@ -29,17 +30,52 @@ export function TransactionList({
     return () => setSelectedId(null);
   }, []);
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: transactions.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 69,
+    getItemKey: (index) => transactions[index]?.id ?? index,
+    overscan: 10,
+  });
+
+  // Start at the top when the filtered list changes.
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [transactions]);
+
+  const virtualItems = rowVirtualizer.getVirtualItems();
+
   return (
     <>
-      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-        {transactions.map((transaction) => (
-          <TransactionListItem
-            key={transaction.id}
-            transaction={transaction}
-            onSelect={setSelectedId}
-          />
-        ))}
-      </ul>
+      <div
+        ref={scrollRef}
+        className="mt-4 max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface"
+      >
+        <div role="list"
+          className="relative w-full"
+          style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+        >
+          {virtualItems.map((virtualRow) => {
+            const transaction = transactions[virtualRow.index];
+            if (!transaction) return null;
+            return (
+              <div
+                key={virtualRow.key}
+                data-index={virtualRow.index}
+                ref={rowVirtualizer.measureElement}
+                className="absolute left-0 top-0 w-full border-b border-border last:border-b-0"
+                style={{ transform: `translateY(${virtualRow.start}px)` }}
+              >
+                <TransactionListItem
+                  transaction={transaction}
+                  onSelect={setSelectedId}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       <TransactionDetailsDrawer
         transaction={selectedTransaction}

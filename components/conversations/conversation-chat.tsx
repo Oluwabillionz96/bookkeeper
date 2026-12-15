@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 
 import { ConversationDraftSummary } from "@/components/conversations/conversation-draft-summary";
@@ -110,6 +111,17 @@ export function ConversationChat({
     initialTransaction,
   );
   const listRef = useRef<HTMLDivElement>(null);
+  const messageCount =
+    chat.messages.length +
+    (chat.pending === "send" || chat.pending === "retry" ? 1 : 0);
+  const rowVirtualizer = useVirtualizer({
+    count: messageCount,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 84,
+    getItemKey: (index) =>
+      index < chat.messages.length ? chat.messages[index].id : "thinking",
+    overscan: 8,
+  });
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const assistantName = "AI assistant";
   const isWorking = chat.pending === "send" || chat.pending === "retry";
@@ -127,12 +139,11 @@ export function ConversationChat({
   }
 
   useEffect(() => {
-    const list = listRef.current;
-
-    if (list) {
-      list.scrollTop = list.scrollHeight;
+    if (messageCount > 0) {
+      rowVirtualizer.scrollToIndex(messageCount - 1, { align: "end" });
     }
-  }, [chat.messages, chat.pending, visibleError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.messages, chat.pending, visibleError, messageCount]);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
@@ -197,14 +208,11 @@ export function ConversationChat({
         <div
           ref={listRef}
           aria-label="Conversation messages"
-          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5"
+          className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5"
         >
-          {chat.messages.length === 0 ? (
+          {chat.messages.length === 0 && !isWorking ? (
             <div className="rounded-xl border border-dashed border-border-strong bg-surface-muted px-4 py-5 text-center">
-              <Sparkles
-                aria-hidden="true"
-                className="mx-auto size-5 text-accent"
-              />
+              <Sparkles aria-hidden="true" className="mx-auto size-5 text-accent" />
               <p className="mt-2 text-sm font-medium text-foreground">
                 Tell {assistantName} what happened.
               </p>
@@ -214,16 +222,27 @@ export function ConversationChat({
               </p>
             </div>
           ) : (
-            chat.messages.map((message) => (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                assistantName={assistantName}
-              />
-            ))
+            <div className="relative w-full" style={{ height: rowVirtualizer.getTotalSize() }}>
+              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const message = chat.messages[virtualRow.index];
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={rowVirtualizer.measureElement}
+                    className="absolute left-0 top-0 w-full pb-3"
+                    style={{ transform: 'translateY(' + virtualRow.start + 'px)' }}
+                  >
+                    {message ? (
+                      <MessageBubble message={message} assistantName={assistantName} />
+                    ) : (
+                      <AssistantThinking />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
-
-          {isWorking ? <AssistantThinking /> : null}
         </div>
 
         <div className="border-t border-border px-4 py-3 sm:px-5">
