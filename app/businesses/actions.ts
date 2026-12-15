@@ -17,10 +17,12 @@ import {
 } from "@/db/schema";
 import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
+import { type SalesBook } from "@/libs/sales-book";
 import { logError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 import { getCashBookByOwner } from "@/services/cash-book";
+import { getSalesBookByOwner } from "@/services/sales-book";
 import { ACCOUNT_CODES } from "@/services/transaction";
 
 const RECENT_TRANSACTIONS_LIMIT = 5;
@@ -137,6 +139,22 @@ export async function getCashBook(businessId: string): Promise<CashBook> {
   return cashBook;
 }
 
+export async function getSalesBook(businessId: string): Promise<SalesBook> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const salesBook = await getSalesBookByOwnerCached(session.userId, businessId);
+
+  if (!salesBook) {
+    notFound();
+  }
+
+  return salesBook;
+}
+
 export async function createBusiness(input: {
   name: string;
 }): Promise<CreateBusinessResult> {
@@ -195,6 +213,17 @@ async function getCashBookByOwnerCached(
   cacheLife("minutes");
 
   return getCashBookByOwner({ userId, businessId });
+}
+
+async function getSalesBookByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<SalesBook | null> {
+  "use cache";
+  cacheTag(`sales-book:${businessId}`);
+  cacheLife("minutes");
+
+  return getSalesBookByOwner({ userId, businessId });
 }
 
 async function getBusinessDashboardByOwner(

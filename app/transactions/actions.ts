@@ -67,6 +67,7 @@ export async function recordTransaction(
     updateTag(`business-dashboard:${parsed.data.businessId}`);
     updateTag(`business-transactions:${parsed.data.businessId}`);
     updateTag(`cash-book:${parsed.data.businessId}`);
+    updateTag(`sales-book:${parsed.data.businessId}`);
 
     return { status: "success", transaction };
   } catch (error) {

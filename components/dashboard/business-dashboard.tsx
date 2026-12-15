@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Plus, Receipt } from "lucide-react";
 import Link from "next/link";
 
 import { getBusinessDashboard } from "@/app/businesses/actions";
@@ -74,6 +74,13 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             Cash book
+          </Link>
+          <Link
+            href={`/businesses/${business.id}/sales-book`}
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
+          >
+            <Receipt className="h-4 w-4" aria-hidden="true" />
+            Sales book
           </Link>
           <Link
             href={`/businesses/${business.id}/transactions/new`}
