@@ -14,7 +14,13 @@ import {
   type ConversationMessage,
   type Transaction,
 } from "@/db/schema";
-import { ConflictError, logError, ValidationError } from "@/libs/errors";
+import {
+  AuthError,
+  ConflictError,
+  ForbiddenError,
+  logError,
+  ValidationError,
+} from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import {
   nairaToKobo,
@@ -442,6 +448,7 @@ export async function confirmConversationTransaction(
       const { transaction } = await recordTransactionWithinTransaction(
         transactionInput,
         tx,
+        session.userId,
       );
 
       const [updatedConversation] = await tx
@@ -493,6 +500,14 @@ export async function confirmConversationTransaction(
   } catch (error) {
     if (error instanceof ValidationError) {
       return { status: "invalid", fieldErrors: error.fieldErrors };
+    }
+
+    if (error instanceof AuthError) {
+      return { status: "unauthenticated" };
+    }
+
+    if (error instanceof ForbiddenError) {
+      return { status: "forbidden" };
     }
 
     if (error instanceof ConflictError) {

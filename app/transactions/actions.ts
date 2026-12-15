@@ -6,7 +6,12 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { businesses, type Transaction } from "@/db/schema";
-import { logError, ValidationError } from "@/libs/errors";
+import {
+  AuthError,
+  ForbiddenError,
+  logError,
+  ValidationError,
+} from "@/libs/errors";
 import { getSession } from "@/libs/session";
 import {
   recordTransaction as recordTransactionService,
@@ -54,7 +59,10 @@ export async function recordTransaction(
       return { status: "forbidden" };
     }
 
-    const { transaction } = await recordTransactionService(parsed.data);
+    const { transaction } = await recordTransactionService(
+      parsed.data,
+      session.userId,
+    );
 
     updateTag(`business-dashboard:${parsed.data.businessId}`);
     updateTag(`business-transactions:${parsed.data.businessId}`);
@@ -64,6 +72,14 @@ export async function recordTransaction(
   } catch (error) {
     if (error instanceof ValidationError) {
       return { status: "invalid", fieldErrors: error.fieldErrors };
+    }
+
+    if (error instanceof AuthError) {
+      return { status: "unauthenticated" };
+    }
+
+    if (error instanceof ForbiddenError) {
+      return { status: "forbidden" };
     }
 
     logError("Transaction recording failed", error);

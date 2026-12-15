@@ -12,7 +12,9 @@ import {
 } from "@/db/schema";
 import {
   AppError,
+  AuthError,
   DBError,
+  ForbiddenError,
   isAppError,
   NotFoundError,
   ValidationError,
@@ -200,10 +202,13 @@ function getJournalPosting(input: RecordTransactionInput): JournalPosting {
   }
 }
 
-export async function recordTransaction(input: RecordTransactionInput) {
+export async function recordTransaction(
+  input: RecordTransactionInput,
+  userId: string,
+) {
   try {
     return await db.transaction((tx) =>
-      recordTransactionWithinTransaction(input, tx),
+      recordTransactionWithinTransaction(input, tx, userId),
     );
   } catch (error) {
     if (isAppError(error)) {
@@ -220,7 +225,12 @@ export async function recordTransaction(input: RecordTransactionInput) {
 export async function recordTransactionWithinTransaction(
   input: RecordTransactionInput,
   tx: TransactionDb,
+  userId: string,
 ) {
+  if (!userId) {
+    throw new AuthError();
+  }
+
   const parsed = recordTransactionSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -236,11 +246,16 @@ export async function recordTransactionWithinTransaction(
   const [business] = await tx
     .select({ id: businesses.id })
     .from(businesses)
-    .where(eq(businesses.id, data.businessId))
+    .where(
+      and(
+        eq(businesses.id, data.businessId),
+        eq(businesses.ownerId, userId),
+      ),
+    )
     .limit(1);
 
   if (!business) {
-    throw new NotFoundError("Business not found");
+    throw new ForbiddenError("Business not found or access denied");
   }
 
   const requiredCodes = [posting.debitCode, posting.creditCode];
