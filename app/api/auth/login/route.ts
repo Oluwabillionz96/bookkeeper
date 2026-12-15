@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { logError } from "@/libs/errors";
 import { createSession } from "@/libs/session";
 import { loginSchema } from "@/libs/zodSchema";
 
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    console.error("Login failed", error);
+    logError("Login failed", error);
     return Response.json({ error: "Something went wrong" }, { status: 500 });
   }
 }

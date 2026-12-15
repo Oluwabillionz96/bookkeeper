@@ -8,6 +8,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { businesses } from "@/db/schema";
 import { initializeBusinessAccounts } from "@/libs/accounts";
+import { logError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 
@@ -59,7 +60,7 @@ export async function createBusiness(input: {
 
     return { status: "success" };
   } catch (error) {
-    console.error("Business creation failed", error);
+    logError("Business creation failed", error);
     return { status: "error", message: "Something went wrong" };
   }
 }

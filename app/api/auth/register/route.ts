@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { isUniqueConstraintError, logError } from "@/libs/errors";
 import { createSession } from "@/libs/session";
 import { registerSchema } from "@/libs/zodSchema";
 
@@ -60,37 +61,14 @@ export async function POST(request: Request) {
 
     return Response.json({ user }, { status: 201 });
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (isUniqueConstraintError(error)) {
       return Response.json(
         { error: "Email already registered" },
         { status: 409 },
       );
     }
 
-    console.error("Registration failed", error);
+    logError("Registration failed", error);
     return Response.json({ error: "Something went wrong" }, { status: 500 });
   }
-}
-
-function isUniqueViolation(error: unknown) {
-  let current: unknown = error;
-
-  while (current instanceof Error) {
-    const { code, extendedCode, message } = current as Error & {
-      code?: string;
-      extendedCode?: string;
-    };
-
-    if (
-      code === "SQLITE_CONSTRAINT_UNIQUE" ||
-      extendedCode === "SQLITE_CONSTRAINT_UNIQUE" ||
-      message.includes("UNIQUE constraint failed: users.email")
-    ) {
-      return true;
-    }
-
-    current = current.cause;
-  }
-
-  return false;
 }
