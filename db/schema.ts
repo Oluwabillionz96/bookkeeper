@@ -72,6 +72,37 @@ export const accounts = sqliteTable(
   ],
 );
 
+export const transactions = sqliteTable(
+  "transactions",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    description: text("description").notNull(),
+    amount: integer("amount").notNull(),
+    type: text("type", {
+      enum: ["sale", "purchase", "expense", "income", "other"],
+    }).notNull(),
+    transactionDate: integer("transaction_date", {
+      mode: "timestamp",
+    }).notNull(),
+    source: text("source", { enum: ["manual", "ai"] })
+      .notNull()
+      .default("manual"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date())
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [index("transactions_business_id_idx").on(table.businessId)],
+);
+
 export const sessions = sqliteTable(
   "sessions",
   {
@@ -93,5 +124,7 @@ export type Business = typeof businesses.$inferSelect;
 export type NewBusiness = typeof businesses.$inferInsert;
 export type Account = typeof accounts.$inferSelect;
 export type NewAccount = typeof accounts.$inferInsert;
+export type Transaction = typeof transactions.$inferSelect;
+export type NewTransaction = typeof transactions.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
 export type NewSession = typeof sessions.$inferInsert;
