@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
+import { CustomerCell } from "@/components/books/customer-cell";
 import { formatDate, formatNaira } from "@/libs/format";
 import type { GeneralLedgerAccountView } from "@/libs/general-ledger";
 
@@ -44,6 +45,10 @@ function AccountSection({
       ...view.entries.map((entry) => entry.id),
     ],
     [showOpeningBalance, view.entries],
+  );
+  const customerNameByTransactionId = useMemo(
+    () => new Map(transactions.map((transaction) => [transaction.id, transaction.customerName])),
+    [transactions],
   );
   const { account } = view;
   const hasTableRows = rowKeys.length > 0;
@@ -94,7 +99,7 @@ function AccountSection({
             transactions={transactions}
             initialSelectedTransactionId={initialSelectedTransactionId}
             caption={`${account.name} ledger entries`}
-            columnCount={5}
+            columnCount={6}
             rowKeys={rowKeys}
             estimateSize={57}
             renderRow={(rowKey, openDetails, ref) => {
@@ -115,6 +120,7 @@ function AccountSection({
                     <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
                       {formatNaira(view.openingBalance)}
                     </td>
+                    <td className="px-4 py-3" aria-hidden="true" />
                   </tr>
                 );
               }
@@ -144,6 +150,12 @@ function AccountSection({
                   <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
                     {formatNaira(entry.runningBalance)}
                   </td>
+                  <CustomerCell
+                    customerName={customerNameByTransactionId.get(
+                      entry.transactionId,
+                    )}
+                    className="whitespace-nowrap px-4 py-3"
+                  />
                 </tr>
               );
             }}
@@ -154,6 +166,7 @@ function AccountSection({
                 <th scope="col" className="px-4 py-3 text-right font-medium">Debit</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">Credit</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium">Running balance</th>
+                <th scope="col" className="px-4 py-3 font-medium">Customer</th>
               </tr>
             }
           />

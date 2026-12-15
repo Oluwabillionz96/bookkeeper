@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
+import { CustomerCell } from "@/components/books/customer-cell";
 import { formatDate, formatNaira } from "@/libs/format";
 import type { GeneralJournalEntry } from "@/libs/general-journal";
 import { getTransactionTypeLabel } from "@/libs/transaction-display";
@@ -39,6 +40,10 @@ export function GeneralJournalTable({
     [rows],
   );
   const rowKeys = useMemo(() => rows.map((row) => row.key), [rows]);
+  const customerNameByTransactionId = useMemo(
+    () => new Map(transactions.map((transaction) => [transaction.id, transaction.customerName])),
+    [transactions],
+  );
 
   const estimateSize = useMemo(
     () =>
@@ -51,8 +56,8 @@ export function GeneralJournalTable({
     <BookTable
       transactions={transactions}
       initialSelectedTransactionId={initialSelectedTransactionId}
-      caption="Journal entries with debit and credit account lines"
-      columnCount={5}
+      caption="Journal entries with customer, debit, and credit account lines"
+      columnCount={6}
       rowKeys={rowKeys}
       estimateSize={estimateSize}
       renderRow={(rowKey, openDetails, ref) => {
@@ -83,6 +88,12 @@ export function GeneralJournalTable({
               <td className="px-4 py-3" aria-hidden="true" />
               <td className="px-4 py-3" aria-hidden="true" />
               <td className="px-4 py-3" aria-hidden="true" />
+              <CustomerCell
+                customerName={customerNameByTransactionId.get(
+                  entry.transactionId,
+                )}
+                className="whitespace-nowrap px-4 py-3"
+              />
             </tr>
           );
         }
@@ -102,6 +113,7 @@ export function GeneralJournalTable({
             <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
               {line.credit > 0 ? formatNaira(line.credit) : "—"}
             </td>
+            <td className="px-4 py-3" aria-hidden="true" />
           </tr>
         );
       }}
@@ -112,6 +124,7 @@ export function GeneralJournalTable({
           <th scope="col" className="px-4 py-3 font-medium">Account</th>
           <th scope="col" className="px-4 py-3 text-right font-medium">Debit</th>
           <th scope="col" className="px-4 py-3 text-right font-medium">Credit</th>
+          <th scope="col" className="px-4 py-3 font-medium">Customer</th>
         </tr>
       }
     />

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
+import { CustomerCell } from "@/components/books/customer-cell";
 import { formatDate, formatNaira } from "@/libs/format";
 import type { SalesReturnsBookEntry } from "@/libs/sales-returns-book";
 
@@ -29,13 +30,17 @@ export function SalesReturnsBookTable({
     [entries],
   );
   const rowKeys = useMemo(() => entries.map((entry) => entry.id), [entries]);
+  const customerNameByTransactionId = useMemo(
+    () => new Map(transactions.map((transaction) => [transaction.id, transaction.customerName])),
+    [transactions],
+  );
 
   return (
     <BookTable
       transactions={transactions}
       initialSelectedTransactionId={initialSelectedTransactionId}
-      caption="Sales return transactions with return type and amount"
-      columnCount={4}
+      caption="Sales return transactions with customer, return type, and amount"
+      columnCount={5}
       rowKeys={rowKeys}
       estimateSize={57}
       renderRow={(rowKey, openDetails, ref) => {
@@ -55,6 +60,9 @@ export function SalesReturnsBookTable({
                 onOpen={() => openDetails(entry.transactionId)}
               />
             </td>
+            <CustomerCell
+              customerName={customerNameByTransactionId.get(entry.transactionId)}
+            />
             <td className="whitespace-nowrap px-4 py-4 text-right font-medium tabular-nums">
               {formatNaira(entry.amount)}
             </td>
@@ -70,6 +78,7 @@ export function SalesReturnsBookTable({
         <tr>
           <th scope="col" className="px-4 py-3 font-medium">Date</th>
           <th scope="col" className="px-4 py-3 font-medium">Description</th>
+          <th scope="col" className="px-4 py-3 font-medium">Customer</th>
           <th scope="col" className="px-4 py-3 text-right font-medium">Return amount</th>
           <th scope="col" className="px-4 py-3 font-medium">Return type</th>
         </tr>

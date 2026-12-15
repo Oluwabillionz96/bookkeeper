@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
+import { CustomerCell } from "@/components/books/customer-cell";
 import { formatDate, formatNaira } from "@/libs/format";
 import type { SalesBookEntry } from "@/libs/sales-book";
 
@@ -27,13 +28,17 @@ export function SalesBookTable({
     [entries],
   );
   const rowKeys = useMemo(() => entries.map((entry) => entry.id), [entries]);
+  const customerNameByTransactionId = useMemo(
+    () => new Map(transactions.map((transaction) => [transaction.id, transaction.customerName])),
+    [transactions],
+  );
 
   return (
     <BookTable
       transactions={transactions}
       initialSelectedTransactionId={initialSelectedTransactionId}
-      caption="Sales transactions with sale type and amount"
-      columnCount={4}
+      caption="Sales transactions with customer, sale type, and amount"
+      columnCount={5}
       rowKeys={rowKeys}
       estimateSize={57}
       renderRow={(rowKey, openDetails, ref) => {
@@ -53,6 +58,9 @@ export function SalesBookTable({
                 onOpen={() => openDetails(entry.transactionId)}
               />
             </td>
+            <CustomerCell
+              customerName={customerNameByTransactionId.get(entry.transactionId)}
+            />
             <td className="whitespace-nowrap px-4 py-4 text-right font-medium tabular-nums text-success-text">
               <span aria-hidden="true">+</span>
               {formatNaira(entry.amount)}
@@ -72,6 +80,9 @@ export function SalesBookTable({
           </th>
           <th scope="col" className="px-4 py-3 font-medium">
             Description
+          </th>
+          <th scope="col" className="px-4 py-3 font-medium">
+            Customer
           </th>
           <th
             scope="col"
