@@ -199,6 +199,9 @@ export const conversations = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    transactionId: text("transaction_id").references(() => transactions.id, {
+      onDelete: "set null",
+    }),
     status: text("status", {
       enum: ["active", "completed", "abandoned"],
     })
@@ -216,6 +219,7 @@ export const conversations = sqliteTable(
   (table) => [
     index("conversations_business_id_idx").on(table.businessId),
     index("conversations_user_id_idx").on(table.userId),
+    index("conversations_transaction_id_idx").on(table.transactionId),
     check(
       "conversations_status_valid",
       sql`${table.status} IN ('active', 'completed', 'abandoned')`,

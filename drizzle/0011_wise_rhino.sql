@@ -1,0 +1,2 @@
+ALTER TABLE `conversations` ADD `transaction_id` text REFERENCES transactions(id) ON DELETE SET NULL;--> statement-breakpoint
+CREATE INDEX `conversations_transaction_id_idx` ON `conversations` (`transaction_id`);
