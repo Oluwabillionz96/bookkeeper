@@ -53,7 +53,9 @@ export async function CashBookView({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-10 sm:py-14">
       <BookBackLink businessId={businessId} />
-      <BookNav businessId={businessId} activeBookId="cash-book" />
+      {transactions.length > 0 ? (
+        <BookNav businessId={businessId} activeBookId="cash-book" />
+      ) : null}
 
       <section className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>

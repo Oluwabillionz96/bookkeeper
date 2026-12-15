@@ -79,26 +79,28 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
         </section>
       ) : null}
 
-      <section aria-labelledby="books-heading" className="mt-10">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2
-              id="books-heading"
-              className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]"
-            >
-              Books
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              Open a book to see the records behind your numbers.
-            </p>
+      {hasTransactions ? (
+        <section aria-labelledby="books-heading" className="mt-10">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2
+                id="books-heading"
+                className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]"
+              >
+                Books
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Open a book to see the records behind your numbers.
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {BOOKS.map((book) => (
-            <BookCard key={book.id} book={book} businessId={business.id} />
-          ))}
-        </div>
-      </section>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {BOOKS.map((book) => (
+              <BookCard key={book.id} book={book} businessId={business.id} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section aria-labelledby="recent-transactions-heading" className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
