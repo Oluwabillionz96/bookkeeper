@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { getPasswordIssue } from "@/libs/password";
-import { getEmailIssue, getNameIssue } from "@/libs/validation";
+import { getBusinessNameIssue, getEmailIssue, getNameIssue } from "@/libs/validation";
 
 export const registerSchema = z.object({
   name: z.preprocess(
@@ -46,11 +46,18 @@ export const loginSchema = z.object({
 });
 
 export const createBusinessSchema = z.object({
-  name: z
-    .string({ error: "Business name is required" })
-    .trim()
-    .min(1, { error: "Business name is required" })
-    .max(100, { error: "Business name must be at most 100 characters" }),
+  name: z.preprocess(
+    (value) => (typeof value === "string" ? value.trim() : value),
+    z
+      .string({ error: "Business name is required" })
+      .superRefine((value, ctx) => {
+        const issue = getBusinessNameIssue(value);
+
+        if (issue) {
+          ctx.addIssue({ code: "custom", message: issue });
+        }
+      }),
+  ),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

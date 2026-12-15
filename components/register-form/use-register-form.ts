@@ -110,7 +110,7 @@ export function useRegisterForm() {
       });
 
       if (response.status === 201) {
-        router.push("/");
+        router.push("/onboarding");
         return;
       }
 
