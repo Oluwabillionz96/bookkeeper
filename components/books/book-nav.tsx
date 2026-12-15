@@ -21,8 +21,8 @@ export function BookNav({ businessId, activeBookId }: BookNavProps) {
             aria-current={isActive ? "page" : undefined}
             className={
               isActive
-                ? "inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-foreground"
-                : "inline-flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                ? "inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface min-h-11 px-3 py-2.5 text-sm font-medium text-foreground"
+                : "inline-flex items-center gap-1.5 rounded-lg border border-transparent min-h-11 px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
             }
           >
             <Icon className="h-4 w-4" aria-hidden="true" />

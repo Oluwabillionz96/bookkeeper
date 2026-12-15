@@ -178,7 +178,7 @@ export function ConversationChat({
                 type="button"
                 onClick={() => void chat.confirmAbandon()}
                 disabled={chat.pending !== null}
-                className="inline-flex items-center justify-center rounded-lg bg-error px-3 py-1.5 text-sm font-medium text-surface transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-error/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-lg bg-error min-h-11 px-3 py-2.5 text-sm font-medium text-surface transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-error/25 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {chat.pending === "abandon" ? "Abandoning…" : "Yes, abandon"}
               </button>
@@ -186,7 +186,7 @@ export function ConversationChat({
                 type="button"
                 onClick={chat.cancelAbandon}
                 disabled={chat.pending !== null}
-                className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-lg border border-border bg-surface min-h-11 px-3 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Keep conversation
               </button>

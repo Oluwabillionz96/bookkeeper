@@ -112,7 +112,7 @@ export function TransactionDetailsDrawer({
               type="button"
               onClick={closeDialog}
               aria-label="Close transaction details"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

@@ -34,14 +34,14 @@ export default function BusinessDashboardError({
           <button
             type="button"
             onClick={() => retry()}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary min-h-11 px-4 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
           >
             <RotateCw className="h-4 w-4" aria-hidden="true" />
             Try again
           </button>
           <Link
             href="/businesses"
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface min-h-11 px-4 py-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to businesses

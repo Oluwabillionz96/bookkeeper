@@ -17,7 +17,7 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <main className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative flex min-h-[52vh] flex-col overflow-hidden bg-panel px-6 py-9 sm:px-10 lg:min-h-screen lg:px-14 lg:py-12">
+      <section className="relative flex flex-col overflow-hidden bg-panel px-6 py-9 sm:px-10 lg:min-h-screen lg:px-14 lg:py-12">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 [background-image:repeating-linear-gradient(to_bottom,transparent_0,transparent_43px,rgba(198,161,91,0.10)_43px,rgba(198,161,91,0.10)_44px)]"
@@ -40,16 +40,16 @@ export function AuthShell({
           </span>
         </header>
 
-        <div className="relative flex flex-1 flex-col justify-center py-14 lg:py-20">
-          <h1 className="font-display text-[clamp(2.7rem,5vw,4.6rem)] leading-[1.02] tracking-[-0.022em] text-panel-foreground">
+        <div className="relative mt-8 flex flex-col lg:mt-0 lg:flex-1 lg:justify-center lg:py-20">
+          <h1 className="font-display text-[clamp(2.2rem,6vw,4.6rem)] leading-[1.05] tracking-[-0.022em] text-panel-foreground">
             {headline}
           </h1>
-          <p className="mt-6 max-w-md text-[15px] leading-7 text-panel-muted">
+          <p className="mt-4 max-w-md text-[15px] leading-7 text-panel-muted lg:mt-6">
             {description}
           </p>
         </div>
 
-        <footer className="relative text-[13px] leading-6 text-panel-subtle">
+        <footer className="relative mt-8 text-[13px] leading-6 text-panel-subtle lg:mt-0">
           {footer}
         </footer>
       </section>

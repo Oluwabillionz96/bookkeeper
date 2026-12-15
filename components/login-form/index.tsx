@@ -78,7 +78,7 @@ export function LoginForm() {
         New to Bookkeeper?{" "}
         <a
           href="/register"
-          className="font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
+          className="-my-3 inline-flex min-h-11 items-center py-3 font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
         >
           Create an account
         </a>

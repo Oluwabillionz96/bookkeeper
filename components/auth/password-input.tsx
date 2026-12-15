@@ -51,14 +51,14 @@ export function PasswordInput({
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={descriptionIds || undefined}
-          className={`${fieldClass(Boolean(error))} pr-11`}
+          className={`${fieldClass(Boolean(error))} pr-12`}
         />
         <button
           type="button"
           onClick={onToggle}
           aria-label={`${visible ? "Hide" : "Show"} ${noun}`}
           aria-pressed={visible}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted transition hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+          className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-muted transition hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
         >
           {visible ? (
             <EyeOff className="h-4 w-4" aria-hidden="true" />

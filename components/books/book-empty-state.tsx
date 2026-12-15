@@ -20,7 +20,7 @@ export function BookEmptyState({
       {clearHref ? (
         <Link
           href={clearHref}
-          className="mt-4 inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+          className="mt-4 inline-flex items-center justify-center rounded-lg border border-border bg-surface min-h-11 px-4 py-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
         >
           Clear filters
         </Link>

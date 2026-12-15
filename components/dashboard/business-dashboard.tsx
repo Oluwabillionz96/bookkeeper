@@ -54,7 +54,7 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
           <RecordWithAiButton businessId={business.id} />
           <Link
             href={`/businesses/${business.id}/transactions/new`}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary min-h-11 px-4 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Record transaction

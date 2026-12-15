@@ -17,7 +17,7 @@ export function RecordWithAiButton({
   businessId,
   label = "Record with AI",
   pendingLabel = "Starting...",
-  className = "inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto",
+  className = "inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent min-h-11 px-4 py-3 text-sm font-medium text-accent-foreground transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/35 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto",
 }: RecordWithAiButtonProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
