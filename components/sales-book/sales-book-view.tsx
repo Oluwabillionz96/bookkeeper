@@ -4,6 +4,7 @@ import { BookBackLink } from "@/components/books/book-back-link";
 import { BookDateFilterFields } from "@/components/books/book-date-filter-fields";
 import { BookEmptyState } from "@/components/books/book-empty-state";
 import { BookFilterActions } from "@/components/books/book-filter-actions";
+import { BookNav } from "@/components/books/book-nav";
 import { BookSectionHeader } from "@/components/books/book-section-header";
 import { SummaryCard } from "@/components/books/summary-card";
 import { formatDateRangeLabel } from "@/libs/format";
@@ -51,6 +52,7 @@ export async function SalesBookView({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-10 sm:py-14">
       <BookBackLink businessId={businessId} />
+      <BookNav businessId={businessId} activeBookId="sales-book" />
 
       <section className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>

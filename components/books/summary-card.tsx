@@ -3,7 +3,7 @@ import { formatNaira } from "@/libs/format";
 type SummaryCardProps = {
   label: string;
   value: number;
-  hint: string;
+  hint?: string;
   tone?: "default" | "received" | "paid";
   format?: "naira" | "count";
 };
@@ -37,7 +37,7 @@ export function SummaryCard({
       >
         {format === "count" ? value : formatNaira(value)}
       </dd>
-      <p className="mt-2 text-[11px] text-subtle">{hint}</p>
+      {hint ? <p className="mt-2 text-[11px] text-subtle">{hint}</p> : null}
     </div>
   );
 }

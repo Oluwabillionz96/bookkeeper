@@ -1,32 +1,16 @@
-import { ArrowLeft, ArrowRight, BookOpen, Plus, Receipt } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { getBusinessDashboard } from "@/app/businesses/actions";
+import { BookCard } from "@/components/books/book-card";
+import { SummaryCard } from "@/components/books/summary-card";
 import { RecordWithAiButton } from "@/components/conversations/record-with-ai-button";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
-import { formatNaira } from "@/libs/format";
+import { BOOKS } from "@/libs/books";
 
 type BusinessDashboardProps = {
   params: Promise<{ businessId: string }>;
 };
-
-type SummaryCardProps = {
-  label: string;
-  value: number;
-};
-
-function SummaryCard({ label, value }: SummaryCardProps) {
-  return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-4">
-      <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
-        {label}
-      </dt>
-      <dd className="mt-2 font-display text-[1.45rem] leading-none tracking-[-0.01em] tabular-nums">
-        {formatNaira(value)}
-      </dd>
-    </div>
-  );
-}
 
 export async function BusinessDashboard({ params }: BusinessDashboardProps) {
   const { businessId } = await params;
@@ -48,7 +32,7 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
   ].filter((card) => card.value !== 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-14">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-14">
       <Link
         href="/businesses"
         className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
@@ -68,20 +52,6 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           <RecordWithAiButton businessId={business.id} />
-          <Link
-            href={`/businesses/${business.id}/cash-book`}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            Cash book
-          </Link>
-          <Link
-            href={`/businesses/${business.id}/sales-book`}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
-          >
-            <Receipt className="h-4 w-4" aria-hidden="true" />
-            Sales book
-          </Link>
           <Link
             href={`/businesses/${business.id}/transactions/new`}
             className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
@@ -108,6 +78,27 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
           </dl>
         </section>
       ) : null}
+
+      <section aria-labelledby="books-heading" className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2
+              id="books-heading"
+              className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]"
+            >
+              Books
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Open a book to see the records behind your numbers.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {BOOKS.map((book) => (
+            <BookCard key={book.id} book={book} businessId={business.id} />
+          ))}
+        </div>
+      </section>
 
       <section aria-labelledby="recent-transactions-heading" className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
