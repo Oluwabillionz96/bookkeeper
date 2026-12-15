@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   forbidsPaymentMethod,
+  requiresCustomerAttribution,
   requiresPaymentMethod,
   transactionScenarioConfig,
 } from "@/libs/transaction-scenarios";
@@ -59,6 +60,11 @@ export const transactionDraftSchema = z
       .nullable(),
     amount: transactionAmountNairaSchema.nullable(),
     paymentMethod: transactionPaymentMethodSchema.nullable(),
+    customerName: z
+      .string()
+      .trim()
+      .min(1, { error: "Customer name cannot be empty" })
+      .nullable(),
     transactionDate: transactionDateSchema.nullable(),
   })
   .strict();
@@ -237,6 +243,17 @@ function getDraftIssues(draft: TransactionDraft) {
     issues.push({
       field: "paymentMethod",
       message: "Payment method is not allowed for this scenario",
+    });
+  }
+
+  if (
+    draft.scenario !== null &&
+    requiresCustomerAttribution(draft.scenario, draft.paymentMethod) &&
+    draft.customerName === null
+  ) {
+    issues.push({
+      field: "customerName",
+      message: "Customer name is required for this transaction",
     });
   }
 

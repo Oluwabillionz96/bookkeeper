@@ -87,6 +87,21 @@ export function forbidsPaymentMethod(scenario: TransactionScenario) {
   return getPaymentMethodRule(scenario) === "forbidden";
 }
 
+export function requiresCustomerAttribution(
+  scenario: TransactionScenario,
+  paymentMethod?: "cash" | "bank" | null,
+) {
+  if (scenario === "credit_sale" || scenario === "customer_debt_repayment") {
+    return true;
+  }
+
+  if (scenario === "sales_return") {
+    return paymentMethod === null || paymentMethod === undefined;
+  }
+
+  return false;
+}
+
 export const transactionScenarioOptions = (
   Object.keys(transactionScenarioConfig) as TransactionScenario[]
 ).map((value) => ({

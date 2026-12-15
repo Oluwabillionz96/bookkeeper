@@ -5,12 +5,14 @@ import { AlertCircle, Check, LoaderCircle } from "lucide-react";
 import { FieldError } from "@/components/auth/field-error";
 import { fieldClass } from "@/components/auth/field-styles";
 import { TextField } from "@/components/auth/text-field";
+import type { CustomerOption } from "@/libs/customers";
 import { transactionScenarioOptions } from "@/libs/transaction-scenarios";
 
 import { useTransactionForm } from "./use-transaction-form";
 
 type TransactionFormProps = {
   businessId: string;
+  customers: CustomerOption[];
 };
 
 const paymentMethods = [
@@ -18,10 +20,14 @@ const paymentMethods = [
   { value: "bank", label: "Bank" },
 ] as const;
 
-export function TransactionForm({ businessId }: TransactionFormProps) {
-  const form = useTransactionForm(businessId);
+export function TransactionForm({
+  businessId,
+  customers,
+}: TransactionFormProps) {
+  const form = useTransactionForm(businessId, customers);
   const scenarioError = form.fieldErrors.scenario?.[0];
   const paymentMethodError = form.fieldErrors.paymentMethod?.[0];
+  const customerError = form.fieldErrors.customerId?.[0];
   const scenarioDescribedBy =
     [
       form.scenarioHint ? "transaction-scenario-hint" : null,
@@ -197,6 +203,84 @@ export function TransactionForm({ businessId }: TransactionFormProps) {
                 />
               ) : null}
             </fieldset>
+          ) : null}
+
+          {form.showCustomer ? (
+            <div className="mt-5">
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor="customerId"
+                  className="block text-sm font-medium text-label"
+                >
+                  Customer
+                </label>
+                <button
+                  type="button"
+                  onClick={form.toggleNewCustomer}
+                  className="rounded text-[13px] font-medium text-primary underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                >
+                  {form.showNewCustomer ? "Cancel" : "Add new customer"}
+                </button>
+              </div>
+              <select
+                id="customerId"
+                name="customerId"
+                value={form.customerId}
+                onChange={(event) => form.changeCustomerId(event.target.value)}
+                aria-invalid={Boolean(customerError)}
+                aria-describedby={
+                  customerError ? "transaction-customer-error" : undefined
+                }
+                className={`${fieldClass(Boolean(customerError))} mt-2`}
+              >
+                <option value="">Choose a customer</option>
+                {form.customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}
+                  </option>
+                ))}
+              </select>
+              {customerError ? (
+                <FieldError
+                  id="transaction-customer-error"
+                  message={customerError}
+                />
+              ) : null}
+
+              {form.showNewCustomer ? (
+                <div className="mt-3 rounded-xl border border-border bg-surface-muted p-3">
+                  <TextField
+                    id="newCustomerName"
+                    name="newCustomerName"
+                    label="New customer name"
+                    autoComplete="off"
+                    placeholder="e.g. Ada Obi"
+                    value={form.newCustomerName}
+                    error={form.fieldErrors.customerName?.[0]}
+                    onChange={form.changeNewCustomerName}
+                  />
+                  <button
+                    type="button"
+                    onClick={form.createNewCustomer}
+                    disabled={form.creatingCustomer}
+                    className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {form.creatingCustomer
+                      ? "Saving customer"
+                      : "Save customer"}
+                  </button>
+                </div>
+              ) : null}
+
+              {form.customerActionError ? (
+                <p
+                  role="alert"
+                  className="mt-2 text-[13px] leading-5 text-error"
+                >
+                  {form.customerActionError}
+                </p>
+              ) : null}
+            </div>
           ) : null}
 
           <TextField

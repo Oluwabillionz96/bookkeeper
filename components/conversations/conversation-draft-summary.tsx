@@ -4,7 +4,10 @@ import {
   nairaToKobo,
   type TransactionDraft,
 } from "@/libs/transaction-interpretation";
-import { getTransactionScenarioConfig } from "@/libs/transaction-scenarios";
+import {
+  getTransactionScenarioConfig,
+  requiresCustomerAttribution,
+} from "@/libs/transaction-scenarios";
 
 type ConversationDraftSummaryProps = {
   draft: TransactionDraft | null;
@@ -43,6 +46,10 @@ export function ConversationDraftSummary({
   }
 
   const scenario = getTransactionScenarioConfig(draft.scenario);
+  const needsCustomer = requiresCustomerAttribution(
+    draft.scenario,
+    draft.paymentMethod,
+  );
   const details: DraftDetail[] = [
     {
       label: "Description",
@@ -77,6 +84,15 @@ export function ConversationDraftSummary({
         : "Not yet",
       filled: draft.paymentMethod !== null,
       required: scenario.requiresPaymentMethod,
+    });
+  }
+
+  if (needsCustomer || draft.customerName !== null) {
+    details.push({
+      label: "Customer",
+      value: draft.customerName ?? "Not yet",
+      filled: draft.customerName !== null,
+      required: needsCustomer,
     });
   }
 

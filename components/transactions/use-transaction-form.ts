@@ -9,9 +9,15 @@ import {
   useState,
 } from "react";
 
+import { createCustomer } from "@/app/customers/actions";
 import { recordTransaction } from "@/app/transactions/actions";
+import type { CustomerOption } from "@/libs/customers";
 import { formatNaira } from "@/libs/format";
-import { getTransactionScenarioConfig } from "@/libs/transaction-scenarios";
+import {
+  getTransactionScenarioConfig,
+  requiresCustomerAttribution,
+} from "@/libs/transaction-scenarios";
+import { formatValidationErrors } from "@/libs/validation-errors";
 import type { TransactionScenario } from "@/services/transaction";
 
 type PaymentMethod = "cash" | "bank";
@@ -22,6 +28,8 @@ export type TransactionFieldErrors = {
   amount?: string[];
   transactionDate?: string[];
   paymentMethod?: string[];
+  customerId?: string[];
+  customerName?: string[];
 };
 
 const nairaInputFormatter = new Intl.NumberFormat("en-NG", {
@@ -88,7 +96,10 @@ function parseTransactionDate(value: string): Date | null {
   return date;
 }
 
-export function useTransactionForm(businessId: string) {
+export function useTransactionForm(
+  businessId: string,
+  initialCustomers: CustomerOption[],
+) {
   const router = useRouter();
   const submittingRef = useRef(false);
   const redirectOnSuccessRef = useRef(false);
@@ -97,6 +108,15 @@ export function useTransactionForm(businessId: string) {
   const [amount, setAmount] = useState("");
   const [transactionDate, setTransactionDate] = useState(getTodayInputValue);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [customers, setCustomers] =
+    useState<CustomerOption[]>(initialCustomers);
+  const [customerId, setCustomerId] = useState("");
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState("");
+  const [creatingCustomer, setCreatingCustomer] = useState(false);
+  const [customerActionError, setCustomerActionError] = useState<string | null>(
+    null,
+  );
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +128,8 @@ export function useTransactionForm(businessId: string) {
   const paymentMethodRule = selectedScenarioConfig?.paymentMethodRule ?? "forbidden";
   const showPaymentMethod = paymentMethodRule !== "forbidden";
   const requiresPaymentMethod = paymentMethodRule === "required";
+  const showCustomer =
+    scenario !== "" && requiresCustomerAttribution(scenario, paymentMethod);
   const amountKobo = parseAmountToKobo(amount);
 
   const resetForm = useCallback(() => {
@@ -118,6 +140,10 @@ export function useTransactionForm(businessId: string) {
     setAmount("");
     setTransactionDate(getTodayInputValue());
     setPaymentMethod(null);
+    setCustomerId("");
+    setShowNewCustomer(false);
+    setNewCustomerName("");
+    setCustomerActionError(null);
     setPending(false);
     setSuccess(false);
     setError(null);
@@ -149,11 +175,17 @@ export function useTransactionForm(businessId: string) {
   function changeScenario(value: string) {
     setScenario(value as TransactionScenario | "");
     setPaymentMethod(null);
+    setCustomerId("");
+    setShowNewCustomer(false);
+    setNewCustomerName("");
+    setCustomerActionError(null);
     setError(null);
     setFieldErrors((previous) => ({
       ...previous,
       scenario: undefined,
       paymentMethod: undefined,
+      customerId: undefined,
+      customerName: undefined,
     }));
   }
 
@@ -193,6 +225,104 @@ export function useTransactionForm(businessId: string) {
     setPaymentMethod(value);
     setError(null);
     clearFieldError("paymentMethod");
+
+    if (scenario === "sales_return" && value !== null) {
+      setCustomerId("");
+      clearFieldError("customerId");
+    }
+  }
+
+  function changeCustomerId(value: string) {
+    setCustomerId(value);
+    setCustomerActionError(null);
+    setError(null);
+    clearFieldError("customerId");
+  }
+
+  function toggleNewCustomer() {
+    setShowNewCustomer((current) => !current);
+    setNewCustomerName("");
+    setCustomerActionError(null);
+    setFieldErrors((previous) => ({
+      ...previous,
+      customerName: undefined,
+    }));
+  }
+
+  function changeNewCustomerName(value: string) {
+    setNewCustomerName(value);
+    setCustomerActionError(null);
+    clearFieldError("customerName");
+  }
+
+  async function handleCreateCustomer() {
+    const trimmedName = newCustomerName.trim();
+
+    if (!trimmedName) {
+      setFieldErrors((previous) => ({
+        ...previous,
+        customerName: ["Customer name is required"],
+      }));
+      return;
+    }
+
+    if (creatingCustomer) {
+      return;
+    }
+
+    setCreatingCustomer(true);
+    setCustomerActionError(null);
+
+    try {
+      const result = await createCustomer({
+        businessId,
+        name: trimmedName,
+      });
+
+      if (result.status === "success") {
+        const customer = result.customer;
+        setCustomers((current) =>
+          [...current, { id: customer.id, name: customer.name }].sort((a, b) =>
+            a.name.localeCompare(b.name),
+          ),
+        );
+        setCustomerId(customer.id);
+        setNewCustomerName("");
+        setShowNewCustomer(false);
+        setFieldErrors((previous) => ({
+          ...previous,
+          customerId: undefined,
+          customerName: undefined,
+        }));
+        return;
+      }
+
+      if (result.status === "unauthenticated") {
+        router.push("/api/auth/logout");
+        return;
+      }
+
+      if (result.status === "invalid") {
+        setFieldErrors((previous) => ({
+          ...previous,
+          customerName: result.fieldErrors.name,
+        }));
+        return;
+      }
+
+      if (result.status === "conflict" || result.status === "forbidden") {
+        setCustomerActionError(result.message);
+        return;
+      }
+
+      setCustomerActionError(result.message);
+    } catch {
+      setCustomerActionError(
+        "We couldn't create this customer. Check your connection and try again.",
+      );
+    } finally {
+      setCreatingCustomer(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -214,6 +344,7 @@ export function useTransactionForm(businessId: string) {
       ? getTransactionScenarioConfig(scenario)
       : null;
     let paymentMethodValue: PaymentMethod | undefined;
+    let customerIdValue: string | undefined;
 
     if (!scenario) {
       errors.scenario = ["Choose a transaction type"];
@@ -244,6 +375,17 @@ export function useTransactionForm(businessId: string) {
       paymentMethodValue = paymentMethod;
     }
 
+    if (
+      scenario &&
+      requiresCustomerAttribution(scenario, paymentMethodValue ?? null)
+    ) {
+      if (customerId) {
+        customerIdValue = customerId;
+      } else {
+        errors.customerId = ["Choose or add a customer"];
+      }
+    }
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -272,6 +414,7 @@ export function useTransactionForm(businessId: string) {
         scenario,
         transactionDate: transactionDateValue,
         ...(paymentMethodValue ? { paymentMethod: paymentMethodValue } : {}),
+        ...(customerIdValue ? { customerId: customerIdValue } : {}),
       });
 
       if (result.status === "success") {
@@ -298,12 +441,17 @@ export function useTransactionForm(businessId: string) {
           "amount",
           "transactionDate",
           "paymentMethod",
+          "customerId",
+          "customerName",
         ].some((field) => result.fieldErrors[field]?.length);
 
         setFieldErrors(result.fieldErrors);
 
         if (!hasVisibleFieldError) {
-          setError("Please check the form and try again.");
+          setError(
+            formatValidationErrors(result.fieldErrors) ??
+              "The transaction couldn't be saved because some details are invalid. Review the form and try again.",
+          );
         }
 
         return;
@@ -328,6 +476,13 @@ export function useTransactionForm(businessId: string) {
     amount,
     transactionDate,
     paymentMethod,
+    customers,
+    customerId,
+    showCustomer,
+    showNewCustomer,
+    newCustomerName,
+    creatingCustomer,
+    customerActionError,
     pending,
     success,
     error,
@@ -343,6 +498,10 @@ export function useTransactionForm(businessId: string) {
     formatAmount,
     changeTransactionDate,
     changePaymentMethod,
+    changeCustomerId,
+    toggleNewCustomer,
+    changeNewCustomerName,
+    createNewCustomer: handleCreateCustomer,
     handleSubmit,
   };
 }

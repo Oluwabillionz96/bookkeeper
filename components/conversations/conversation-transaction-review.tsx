@@ -8,7 +8,10 @@ import {
   nairaToKobo,
   type TransactionDraft,
 } from "@/libs/transaction-interpretation";
-import { getTransactionScenarioConfig } from "@/libs/transaction-scenarios";
+import {
+  getTransactionScenarioConfig,
+  requiresCustomerAttribution,
+} from "@/libs/transaction-scenarios";
 
 type ConversationTransactionReviewProps = {
   draft: TransactionDraft;
@@ -30,6 +33,9 @@ export function ConversationTransactionReview({
   const scenario = getTransactionScenarioConfig(draft.scenario!);
   const showPayment =
     scenario.requiresPaymentMethod || draft.paymentMethod !== null;
+  const showCustomer =
+    requiresCustomerAttribution(draft.scenario!, draft.paymentMethod) ||
+    draft.customerName !== null;
 
   return (
     <section
@@ -69,6 +75,14 @@ export function ConversationTransactionReview({
               <dt className="shrink-0 text-[12px] text-muted">Payment</dt>
               <dd className="text-right text-[13px] font-medium text-foreground">
                 {getPaymentMethodLabel(draft.paymentMethod)}
+              </dd>
+            </div>
+          ) : null}
+          {showCustomer ? (
+            <div className="flex items-baseline justify-between gap-3 py-2.5">
+              <dt className="shrink-0 text-[12px] text-muted">Customer</dt>
+              <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
+                {draft.customerName ?? "Not provided"}
               </dd>
             </div>
           ) : null}

@@ -351,6 +351,12 @@ function buildMessages(input: {
         "Supported scenarios:",
         scenarioLines,
         "",
+        "Customer attribution rules:",
+        "- Capture customerName for credit_sale, customer_debt_repayment, and sales_return only when paymentMethod is null (a credit adjustment that affects Accounts Receivable).",
+        "- Use only the customer name the user actually provided. Never invent or guess a customer name.",
+        "- If a required customerName is missing or ambiguous, set customerName to null and use status needs_clarification to ask a clear question about who the customer is.",
+        "- Set customerName to null for all other scenarios and for cash or bank sales returns.",
+        "",
         "Rules:",
         "- Return only the structured JSON object required by the schema.",
         "- Handle only one transaction per conversation. Never combine two transactions into one draft.",
@@ -362,7 +368,7 @@ function buildMessages(input: {
         "- For a ready interpretation, question and explanation must be null.",
         "- For a needs_clarification interpretation, question must be non-empty and explanation must be null.",
         "- For an unsupported interpretation, explanation must be non-empty and question must be null.",
-        "- Keep descriptions concise and do not invent amounts, dates, scenarios, or payment methods. If the user gives numbers that conflict (e.g. unit price and total), point out the mismatch and ask them to confirm the correct amount.",
+        "- Keep descriptions concise and do not invent amounts, dates, scenarios, payment methods, or customer names. If the user gives numbers that conflict (e.g. unit price and total), point out the mismatch and ask them to confirm the correct amount.",
         "",
         "Current draft JSON:",
         JSON.stringify(input.draft ?? null, null, 2),
@@ -404,8 +410,11 @@ function getAssistantMessageContent(
 
   const draft = interpretation.draft;
   const scenario = getTransactionScenarioConfig(draft.scenario!);
+  const customerSuffix = draft.customerName
+    ? ` for ${draft.customerName}`
+    : "";
 
   return `I've prepared a ${scenario.label.toLowerCase()} for ${formatNaira(
     nairaToKobo(draft.amount!),
-  )}: ${draft.description}. Please review the draft.`;
+  )}${customerSuffix}: ${draft.description}. Please review the draft.`;
 }

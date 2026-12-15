@@ -4,6 +4,7 @@ import {
   RotateCcw,
   ShoppingBag,
   Undo2,
+  Users,
   Wallet,
   NotebookText,
   type LucideIcon,
@@ -13,6 +14,7 @@ export type BookId =
   | "cash-book"
   | "sales-book"
   | "sales-returns-book"
+  | "debtors-book"
   | "purchases-book"
   | "purchases-returns-book"
   | "general-journal"
@@ -49,6 +51,14 @@ export const BOOKS: BookDefinition[] = [
       "Every sales return, split into cash refunds, bank refunds, and credit adjustments.",
     group: "Sales",
     icon: RotateCcw,
+  },
+  {
+    id: "debtors-book",
+    name: "Debtors book",
+    description:
+      "Customers who owe you money, with credit sales, repayments, and balances.",
+    group: "Sales",
+    icon: Users,
   },
   {
     id: "purchases-book",

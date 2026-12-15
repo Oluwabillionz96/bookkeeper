@@ -19,6 +19,7 @@ import {
   ConflictError,
   ForbiddenError,
   logError,
+  NotFoundError,
   ValidationError,
 } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
@@ -27,10 +28,12 @@ import {
   parseTransactionDateInput,
   transactionInterpretationSchema,
 } from "@/libs/transaction-interpretation";
+import { requiresCustomerAttribution } from "@/libs/transaction-scenarios";
 import {
   interpretConversationMessage,
   type InterpretConversationMessageResult,
 } from "@/services/conversation-interpretation";
+import { resolveOrCreateCustomerByNameWithinTransaction } from "@/services/customers";
 import {
   recordTransactionWithinTransaction,
   type RecordTransactionInput,
@@ -427,13 +430,38 @@ export async function confirmConversationTransaction(
       });
 
       if (!interpretation.success) {
+        const fieldErrors = z.flattenError(interpretation.error).fieldErrors;
+
+        console.error(
+          "Conversation draft validation failed during confirmation",
+          {
+            conversationId: parsed.data.conversationId,
+            fieldErrors,
+          },
+        );
+
         return {
           status: "invalid",
-          fieldErrors: z.flattenError(interpretation.error).fieldErrors,
+          fieldErrors,
         } as const;
       }
 
       const draft = interpretation.data.draft;
+      let customerId: string | undefined;
+
+      if (
+        requiresCustomerAttribution(draft.scenario!, draft.paymentMethod)
+      ) {
+        const customer = await resolveOrCreateCustomerByNameWithinTransaction(
+          {
+            businessId: conversation.businessId,
+            name: draft.customerName!,
+          },
+          tx,
+        );
+        customerId = customer.id;
+      }
+
       const transactionInput: RecordTransactionInput = {
         businessId: conversation.businessId,
         description: draft.description!,
@@ -443,6 +471,7 @@ export async function confirmConversationTransaction(
         ...(draft.paymentMethod
           ? { paymentMethod: draft.paymentMethod }
           : {}),
+        ...(customerId ? { customerId } : {}),
       };
 
       const { transaction } = await recordTransactionWithinTransaction(
@@ -515,11 +544,21 @@ export async function confirmConversationTransaction(
       revalidateTag(`general-ledger:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(`debtors:${result.conversation.businessId}`, {
+        expire: 0,
+      });
+      revalidateTag(`customers:${result.conversation.businessId}`, {
+        expire: 0,
+      });
     }
 
     return result;
   } catch (error) {
     if (error instanceof ValidationError) {
+      console.error("Conversation transaction confirmation validation failed", {
+        conversationId: parsed.data.conversationId,
+        fieldErrors: error.fieldErrors,
+      });
       return { status: "invalid", fieldErrors: error.fieldErrors };
     }
 
@@ -535,11 +574,15 @@ export async function confirmConversationTransaction(
       return { status: "conflict", message: error.message };
     }
 
+    if (error instanceof NotFoundError) {
+      return { status: "error", message: error.message };
+    }
+
     logError("Conversation transaction confirmation failed", error);
     return {
       status: "error",
       message:
-        "We couldn't save this transaction. Your details are unchanged. Please try again.",
+        "We couldn't save this transaction because of a server error. Your details are unchanged; please try again.",
     };
   }
 }

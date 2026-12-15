@@ -161,6 +161,14 @@ export function TransactionDetailsDrawer({
                   {getPaymentMethodLabel(transaction.paymentMethod)}
                 </dd>
               </div>
+              {transaction.customerName ? (
+                <div className="flex items-start justify-between gap-4 px-4 py-3">
+                  <dt className="text-sm text-muted">Customer</dt>
+                  <dd className="text-right text-sm font-medium text-foreground">
+                    {transaction.customerName}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             <details className="group mt-6 overflow-hidden rounded-xl border border-border">

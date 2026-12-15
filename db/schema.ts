@@ -71,6 +71,33 @@ export const accounts = sqliteTable(
   ],
 );
 
+export const customers = sqliteTable(
+  "customers",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date())
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    index("customers_business_id_idx").on(table.businessId),
+    uniqueIndex("customers_business_id_name_unique").on(
+      table.businessId,
+      table.name,
+    ),
+  ],
+);
+
 export const transactions = sqliteTable(
   "transactions",
   {
@@ -80,6 +107,9 @@ export const transactions = sqliteTable(
     businessId: text("business_id")
       .notNull()
       .references(() => businesses.id, { onDelete: "cascade" }),
+    customerId: text("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
     description: text("description").notNull(),
     amount: integer("amount").notNull(),
     type: text("type", {
@@ -111,6 +141,10 @@ export const transactions = sqliteTable(
   },
   (table) => [
     index("transactions_business_id_idx").on(table.businessId),
+    index("transactions_business_id_customer_id_idx").on(
+      table.businessId,
+      table.customerId,
+    ),
     check(
       "transactions_type_valid",
       sql`${table.type} IN ('sale', 'purchase', 'expense', 'customer_debt_repayment', 'supplier_debt_payment', 'owner_investment', 'owner_withdrawal', 'sales_return', 'purchase_return')`,
@@ -259,6 +293,8 @@ export type Account = typeof accounts.$inferSelect;
 export type NewAccount = typeof accounts.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
+export type Customer = typeof customers.$inferSelect;
+export type NewCustomer = typeof customers.$inferInsert;
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type NewJournalEntry = typeof journalEntries.$inferInsert;
 export type JournalEntryLine = typeof journalEntryLines.$inferSelect;

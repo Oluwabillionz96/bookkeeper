@@ -26,6 +26,7 @@ import {
   transactionDraftSchema,
   type TransactionDraft,
 } from "@/libs/transaction-interpretation";
+import { formatValidationErrors } from "@/libs/validation-errors";
 
 type PendingAction = "send" | "retry" | "abandon" | "confirm" | null;
 
@@ -140,9 +141,13 @@ export function useConversationChat(
     }
 
     if (result.status === "invalid") {
+      const details = formatValidationErrors(result.fieldErrors);
+
       setError({
         kind: "interpretation",
-        message: "The assistant couldn't interpret that message. Please try again.",
+        message:
+          details ??
+          "The assistant couldn't interpret that message because it was missing or invalid. Check it and try again.",
       });
       return;
     }
@@ -219,9 +224,13 @@ export function useConversationChat(
       }
 
       if (result.status === "invalid") {
+        const details = formatValidationErrors(result.fieldErrors);
+
         setError({
           kind: "send",
-          message: "Please check your message and try again.",
+          message: details
+            ? `Your message couldn't be sent. ${details}`
+            : "Your message couldn't be sent because it is missing or invalid. Check it and try again.",
           content,
         });
         return;
@@ -330,10 +339,13 @@ export function useConversationChat(
       }
 
       if (result.status === "invalid") {
+        const details = formatValidationErrors(result.fieldErrors);
+
         setError({
           kind: "confirm",
           message:
-            "Some details need to be reviewed before this transaction can be saved.",
+            details ??
+            "This transaction can't be saved because some required details are missing or invalid. Review the draft and ask the assistant to correct it.",
         });
         return;
       }

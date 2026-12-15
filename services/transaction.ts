@@ -1,10 +1,11 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
 import {
   accounts,
   businesses,
+  customers,
   journalEntries,
   journalEntryLines,
   transactions,
@@ -19,9 +20,11 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/libs/errors";
+import { formatNaira } from "@/libs/format";
 import {
   forbidsPaymentMethod,
   getPaymentMethodRule,
+  requiresCustomerAttribution,
   requiresPaymentMethod,
 } from "@/libs/transaction-scenarios";
 
@@ -47,6 +50,7 @@ export type RecordTransactionInput = Pick<
 > & {
   scenario: TransactionScenario;
   paymentMethod?: "cash" | "bank";
+  customerId?: string;
 };
 
 export const ACCOUNT_CODES = {
@@ -94,6 +98,11 @@ export const recordTransactionSchema = z
     scenario: z.enum(transactionScenarios),
     transactionDate: z.date({ error: "Transaction date is required" }),
     paymentMethod: z.enum(["cash", "bank"]).optional(),
+    customerId: z
+      .string()
+      .trim()
+      .min(1, { error: "Customer ID cannot be empty" })
+      .optional(),
   })
   .superRefine((value, ctx) => {
     if (
@@ -117,11 +126,58 @@ export const recordTransactionSchema = z
         message: "A payment method is not allowed for this scenario",
       });
     }
+
+    if (
+      requiresCustomerAttribution(value.scenario, value.paymentMethod) &&
+      value.customerId === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["customerId"],
+        message: "A customer is required for this transaction",
+      });
+    }
   });
 
 export type TransactionDb = Parameters<
   Parameters<typeof db.transaction>[0]
 >[0];
+
+async function getCustomerOutstandingBalance(
+  tx: TransactionDb,
+  businessId: string,
+  customerId: string,
+) {
+  const [row] = await tx
+    .select({
+      debit:
+        sql<number>`coalesce(sum(${journalEntryLines.debit}), 0)`.mapWith(
+          Number,
+        ),
+      credit:
+        sql<number>`coalesce(sum(${journalEntryLines.credit}), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(journalEntryLines)
+    .innerJoin(
+      journalEntries,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(transactions, eq(journalEntries.transactionId, transactions.id))
+    .innerJoin(accounts, eq(journalEntryLines.accountId, accounts.id))
+    .where(
+      and(
+        eq(journalEntries.businessId, businessId),
+        eq(transactions.businessId, businessId),
+        eq(accounts.businessId, businessId),
+        eq(transactions.customerId, customerId),
+        eq(accounts.code, ACCOUNT_CODES.accountsReceivable),
+      ),
+    );
+
+  return (row?.debit ?? 0) - (row?.credit ?? 0);
+}
 
 type JournalPosting = {
   debitCode: string;
@@ -330,10 +386,49 @@ export async function recordTransactionWithinTransaction(
     );
   }
 
+  if (data.customerId) {
+    const [customer] = await tx
+      .select({ id: customers.id })
+      .from(customers)
+      .where(
+        and(
+          eq(customers.id, data.customerId),
+          eq(customers.businessId, data.businessId),
+        ),
+      )
+      .limit(1);
+
+    if (!customer) {
+      throw new ValidationError("Customer not found for this business", {
+        customerId: ["Select a customer that belongs to this business"],
+      });
+    }
+
+    if (data.scenario === "customer_debt_repayment") {
+      const outstandingBalance = await getCustomerOutstandingBalance(
+        tx,
+        data.businessId,
+        data.customerId,
+      );
+
+      if (data.amount > outstandingBalance) {
+        const message =
+          outstandingBalance <= 0
+            ? "This customer has no outstanding balance to repay."
+            : `Repayment (${formatNaira(data.amount)}) exceeds this customer's outstanding balance (${formatNaira(outstandingBalance)}).`;
+
+        throw new ValidationError(message, {
+          amount: [message],
+        });
+      }
+    }
+  }
+
   const [transaction] = await tx
     .insert(transactions)
     .values({
       businessId: data.businessId,
+      customerId: data.customerId ?? null,
       description: data.description,
       amount: data.amount,
       type: TRANSACTION_TYPE_BY_SCENARIO[data.scenario],

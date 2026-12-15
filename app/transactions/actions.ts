@@ -10,6 +10,7 @@ import {
   AuthError,
   ForbiddenError,
   logError,
+  NotFoundError,
   ValidationError,
 } from "@/libs/errors";
 import { getSession } from "@/libs/session";
@@ -73,6 +74,7 @@ export async function recordTransaction(
     updateTag(`purchases-returns-book:${parsed.data.businessId}`);
     updateTag(`general-journal:${parsed.data.businessId}`);
     updateTag(`general-ledger:${parsed.data.businessId}`);
+    updateTag(`debtors:${parsed.data.businessId}`);
 
     return { status: "success", transaction };
   } catch (error) {
@@ -88,7 +90,15 @@ export async function recordTransaction(
       return { status: "forbidden" };
     }
 
+    if (error instanceof NotFoundError) {
+      return { status: "error", message: error.message };
+    }
+
     logError("Transaction recording failed", error);
-    return { status: "error", message: "Something went wrong" };
+    return {
+      status: "error",
+      message:
+        "The transaction couldn't be saved because of a server error. Please try again.",
+    };
   }
 }
