@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 const protectedPages = ["/dashboard", "/onboarding", "/businesses"];
-const protectedApiRoutes = ["/api/businesses"];
 
 function matchesRoute(pathname: string, routes: string[]) {
   return routes.some(
@@ -12,12 +11,6 @@ function matchesRoute(pathname: string, routes: string[]) {
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = Boolean(request.cookies.get("session")?.value);
-
-  if (matchesRoute(pathname, protectedApiRoutes)) {
-    return hasSession
-      ? NextResponse.next()
-      : NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 
   const isProtectedPage = matchesRoute(pathname, protectedPages);
 
@@ -35,9 +28,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!api|_next|_vercel|favicon.ico|.*\\..*).*)",
-    "/api/businesses",
-    "/api/businesses/:path*",
-  ],
+  matcher: "/((?!api|_next|_vercel|favicon.ico|.*\\..*).*)",
 };

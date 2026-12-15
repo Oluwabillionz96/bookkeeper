@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
+import { createBusiness } from "@/app/businesses/actions";
 import { getBusinessNameIssue } from "@/libs/validation";
 
 export type BusinessFieldErrors = {
@@ -44,30 +45,24 @@ export function useBusinessForm() {
     setPending(true);
 
     try {
-      const response = await fetch("/api/businesses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() }),
-      });
+      const result = await createBusiness({ name: name.trim() });
 
-      if (response.status === 201) {
+      if (result.status === "success") {
         router.push("/dashboard");
         return;
       }
 
-      if (response.status === 401) {
-        router.push("/login");
+      if (result.status === "unauthenticated") {
+        router.push("/api/auth/logout");
         return;
       }
 
-      const data = await response.json().catch(() => null);
-
-      if (data?.issues) {
-        setFieldErrors(data.issues);
+      if (result.status === "invalid") {
+        setFieldErrors(result.fieldErrors);
         return;
       }
 
-      setError(data?.error ?? "We couldn't create your business.");
+      setError(result.message);
     } catch {
       setError(
         "We couldn't reach the server. Check your connection and try again.",

@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { desc, eq } from "drizzle-orm";
-import { redirect } from "next/navigation";
 
+import { getBusinesses } from "@/app/businesses/actions";
 import { BusinessList } from "@/components/dashboard/business-list";
 import { DashboardEmptyState } from "@/components/dashboard/empty-state";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { db } from "@/db";
-import { businesses } from "@/db/schema";
-import { readSession } from "@/libs/session";
 
 export const metadata: Metadata = {
   title: "Dashboard | Bookkeeper",
@@ -17,17 +13,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function DashboardPage() {
-  const session = await readSession();
-
-  if (!session) {
-    redirect("/api/auth/logout");
-  }
-
-  const userBusinesses = await db
-    .select()
-    .from(businesses)
-    .where(eq(businesses.ownerId, session.userId))
-    .orderBy(desc(businesses.createdAt));
+  const userBusinesses = await getBusinesses();
 
   const hasBusinesses = userBusinesses.length > 0;
 
