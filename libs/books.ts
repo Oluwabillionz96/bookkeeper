@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Receipt,
   RotateCcw,
   ShoppingBag,
@@ -12,7 +13,8 @@ export type BookId =
   | "sales-book"
   | "sales-returns-book"
   | "purchases-book"
-  | "purchases-returns-book";
+  | "purchases-returns-book"
+  | "general-journal";
 
 export type BookDefinition = {
   id: BookId;
@@ -61,6 +63,14 @@ export const BOOKS: BookDefinition[] = [
       "Every purchase return, split into cash refunds, bank refunds, and supplier credits.",
     group: "Purchases",
     icon: Undo2,
+  },
+  {
+    id: "general-journal",
+    name: "General journal",
+    description:
+      "Every recorded transaction shown as grouped debit and credit lines.",
+    group: "Accounting",
+    icon: BookOpenText,
   },
 ];
 

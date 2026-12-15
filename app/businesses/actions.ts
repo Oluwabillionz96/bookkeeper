@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
+import { type GeneralJournal } from "@/libs/general-journal";
 import { type PurchasesBook } from "@/libs/purchases-book";
 import { type PurchasesReturnsBook } from "@/libs/purchases-returns-book";
 import { type SalesReturnsBook } from "@/libs/sales-returns-book";
@@ -25,6 +26,7 @@ import { logError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 import { getCashBookByOwner } from "@/services/cash-book";
+import { getGeneralJournalByOwner } from "@/services/general-journal";
 import { getPurchasesBookByOwner } from "@/services/purchases-book";
 import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-book";
 import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
@@ -224,6 +226,27 @@ export async function getPurchasesReturnsBook(
   return purchasesReturnsBook;
 }
 
+export async function getGeneralJournal(
+  businessId: string,
+): Promise<GeneralJournal> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const generalJournal = await getGeneralJournalByOwnerCached(
+    session.userId,
+    businessId,
+  );
+
+  if (!generalJournal) {
+    notFound();
+  }
+
+  return generalJournal;
+}
+
 export async function createBusiness(input: {
   name: string;
 }): Promise<CreateBusinessResult> {
@@ -326,6 +349,17 @@ async function getPurchasesReturnsBookByOwnerCached(
   cacheLife("minutes");
 
   return getPurchasesReturnsBookByOwner({ userId, businessId });
+}
+
+async function getGeneralJournalByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<GeneralJournal | null> {
+  "use cache";
+  cacheTag(`general-journal:${businessId}`);
+  cacheLife("minutes");
+
+  return getGeneralJournalByOwner({ userId, businessId });
 }
 
 async function getBusinessDashboardByOwner(

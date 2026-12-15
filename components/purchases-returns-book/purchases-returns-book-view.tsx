@@ -125,7 +125,7 @@ export async function PurchasesReturnsBookView({
             label="Total returns"
             value={totals.totalReturns}
             hint={periodLabel}
-            tone="paid"
+            tone="received"
           />
           <SummaryCard
             label="Cash refunds"
