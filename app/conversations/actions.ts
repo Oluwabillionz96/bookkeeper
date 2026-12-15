@@ -14,6 +14,10 @@ import {
 } from "@/db/schema";
 import { logError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
+import {
+  interpretConversationMessage,
+  type InterpretConversationMessageResult,
+} from "@/services/conversation-interpretation";
 
 const businessIdSchema = z
   .string()
@@ -63,7 +67,11 @@ export type GetConversationResult =
   | ConversationErrorResult;
 
 export type AddUserMessageResult =
-  | { status: "success"; message: ConversationMessage }
+  | {
+      status: "success";
+      message: ConversationMessage;
+      interpretation: InterpretConversationMessageResult;
+    }
   | { status: "conflict"; message: string }
   | ConversationErrorResult;
 
@@ -222,11 +230,26 @@ export async function addUserMessage(
       return { status: "success", message } as const;
     });
 
-    if (result.status === "success") {
+    if (result.status !== "success") {
+      return result;
+    }
+
+    updateTag(`conversation:${parsed.data.conversationId}`);
+
+    const interpretation = await interpretConversationMessage({
+      conversationId: parsed.data.conversationId,
+      content: parsed.data.content,
+    });
+
+    if (interpretation.status === "success") {
       updateTag(`conversation:${parsed.data.conversationId}`);
     }
 
-    return result;
+    return {
+      status: "success",
+      message: result.message,
+      interpretation,
+    };
   } catch (error) {
     logError("Conversation message creation failed", error);
     return { status: "error", message: "Something went wrong" };
