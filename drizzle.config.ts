@@ -9,6 +9,6 @@ export default defineConfig({
   dialect:"turso",
   dbCredentials:{
     url: process.env.BOOKKEEPER_DB_URL!,
-    authToken: process.env.BOOKEEPER_DB_AUTHTOKEN!
+    authToken: process.env.BOOKKEEPER_DB_AUTHTOKEN!
   }
 })
