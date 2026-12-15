@@ -112,7 +112,13 @@ export const transactions = sqliteTable(
       .$defaultFn(() => new Date())
       .$onUpdateFn(() => new Date()),
   },
-  (table) => [index("transactions_business_id_idx").on(table.businessId)],
+  (table) => [
+    index("transactions_business_id_idx").on(table.businessId),
+    check(
+      "transactions_type_valid",
+      sql`${table.type} IN ('sale', 'purchase', 'expense', 'customer_debt_repayment', 'supplier_debt_payment', 'owner_investment', 'owner_withdrawal', 'sales_return', 'purchase_return')`,
+    ),
+  ],
 );
 
 export const journalEntries = sqliteTable(
