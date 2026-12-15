@@ -497,6 +497,9 @@ export async function confirmConversationTransaction(
       revalidateTag(`sales-book:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(`purchases-book:${result.conversation.businessId}`, {
+        expire: 0,
+      });
     }
 
     return result;
