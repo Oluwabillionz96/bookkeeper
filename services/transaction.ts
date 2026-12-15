@@ -85,8 +85,11 @@ export const recordTransactionSchema = z
       .min(1, { error: "Description is required" }),
     amount: z
       .number()
+      .finite()
       .int()
-      .positive({ error: "Amount must be a positive integer in kobo" }),
+      .positive({ error: "Amount must be a positive integer in kobo" })
+      .max(Number.MAX_SAFE_INTEGER, { error: "Amount is too large" })
+      .refine(Number.isSafeInteger, { error: "Amount is too large" }),
     scenario: z.enum(transactionScenarios),
     transactionDate: z.date({ error: "Transaction date is required" }),
     paymentMethod: z.enum(["cash", "bank"]).optional(),
