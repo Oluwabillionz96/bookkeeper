@@ -34,6 +34,12 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
   const { business, cashBalance, bankBalance, totalSales, totalExpenses } =
     dashboard;
   const hasTransactions = dashboard.recentTransactions.length > 0;
+  const summaryCards = [
+    { label: "Cash balance", value: cashBalance },
+    { label: "Bank balance", value: bankBalance },
+    { label: "Total sales", value: totalSales },
+    { label: "Total expenses", value: totalExpenses },
+  ].filter((card) => card.value !== 0);
 
   return (
     <main className="flex min-h-screen flex-col bg-background px-6 py-8 text-foreground sm:px-10">
@@ -82,17 +88,22 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
           </Link>
         </section>
 
-        <section aria-labelledby="financial-summary-heading" className="mt-8">
-          <h2 id="financial-summary-heading" className="sr-only">
-            Financial summary
-          </h2>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <SummaryCard label="Cash balance" value={cashBalance} />
-            <SummaryCard label="Bank balance" value={bankBalance} />
-            <SummaryCard label="Total sales" value={totalSales} />
-            <SummaryCard label="Total expenses" value={totalExpenses} />
-          </dl>
-        </section>
+        {summaryCards.length > 0 ? (
+          <section aria-labelledby="financial-summary-heading" className="mt-8">
+            <h2 id="financial-summary-heading" className="sr-only">
+              Financial summary
+            </h2>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {summaryCards.map((card) => (
+                <SummaryCard
+                  key={card.label}
+                  label={card.label}
+                  value={card.value}
+                />
+              ))}
+            </dl>
+          </section>
+        ) : null}
 
         <section
           aria-labelledby="recent-transactions-heading"
