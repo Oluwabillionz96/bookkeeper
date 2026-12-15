@@ -2,9 +2,10 @@
 
 import { AlertCircle, LoaderCircle, ShieldCheck } from "lucide-react";
 
+import { PasswordInput } from "@/components/auth/password-input";
+import { TextField } from "@/components/auth/text-field";
+
 import { PasswordField } from "./password-field";
-import { PasswordInput } from "./password-input";
-import { TextField } from "./text-field";
 import { useRegisterForm } from "./use-register-form";
 
 export function RegisterForm() {

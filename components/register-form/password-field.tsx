@@ -1,8 +1,8 @@
 import { Check, Circle } from "lucide-react";
 
+import { PasswordInput } from "@/components/auth/password-input";
 import { passwordRules } from "@/libs/password";
 
-import { PasswordInput } from "./password-input";
 import { PasswordStrength } from "./password-strength";
 
 type PasswordFieldProps = {
