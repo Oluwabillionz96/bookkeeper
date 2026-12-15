@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -54,6 +55,8 @@ export async function recordTransaction(
     }
 
     const { transaction } = await recordTransactionService(parsed.data);
+
+    updateTag(`business-dashboard:${parsed.data.businessId}`);
 
     return { status: "success", transaction };
   } catch (error) {

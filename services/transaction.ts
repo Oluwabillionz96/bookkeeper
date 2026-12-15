@@ -42,7 +42,7 @@ export type RecordTransactionInput = Pick<
   paymentMethod?: "cash" | "bank";
 };
 
-const ACCOUNT_CODES = {
+export const ACCOUNT_CODES = {
   cash: "1001",
   bank: "1002",
   accountsReceivable: "1101",

@@ -27,14 +27,16 @@ export function BusinessList({ businesses }: BusinessListProps) {
       </div>
       <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
         {businesses.map((business) => (
-          <li
-            key={business.id}
-            className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-foreground"
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            {business.name}
+          <li key={business.id}>
+            <Link
+              href={`/businesses/${business.id}`}
+              className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent">
+                <Building2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              {business.name}
+            </Link>
           </li>
         ))}
       </ul>
