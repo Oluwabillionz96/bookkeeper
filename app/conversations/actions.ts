@@ -500,6 +500,9 @@ export async function confirmConversationTransaction(
       revalidateTag(`purchases-book:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(`sales-returns-book:${result.conversation.businessId}`, {
+        expire: 0,
+      });
     }
 
     return result;

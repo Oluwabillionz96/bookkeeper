@@ -18,12 +18,14 @@ import {
 import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
 import { type PurchasesBook } from "@/libs/purchases-book";
+import { type SalesReturnsBook } from "@/libs/sales-returns-book";
 import { type SalesBook } from "@/libs/sales-book";
 import { logError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 import { getCashBookByOwner } from "@/services/cash-book";
 import { getPurchasesBookByOwner } from "@/services/purchases-book";
+import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
 import { getSalesBookByOwner } from "@/services/sales-book";
 import { ACCOUNT_CODES } from "@/services/transaction";
 
@@ -178,6 +180,27 @@ export async function getPurchasesBook(
   return purchasesBook;
 }
 
+export async function getSalesReturnsBook(
+  businessId: string,
+): Promise<SalesReturnsBook> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const salesReturnsBook = await getSalesReturnsBookByOwnerCached(
+    session.userId,
+    businessId,
+  );
+
+  if (!salesReturnsBook) {
+    notFound();
+  }
+
+  return salesReturnsBook;
+}
+
 export async function createBusiness(input: {
   name: string;
 }): Promise<CreateBusinessResult> {
@@ -258,6 +281,17 @@ async function getPurchasesBookByOwnerCached(
   cacheLife("minutes");
 
   return getPurchasesBookByOwner({ userId, businessId });
+}
+
+async function getSalesReturnsBookByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<SalesReturnsBook | null> {
+  "use cache";
+  cacheTag(`sales-returns-book:${businessId}`);
+  cacheLife("minutes");
+
+  return getSalesReturnsBookByOwner({ userId, businessId });
 }
 
 async function getBusinessDashboardByOwner(

@@ -1,6 +1,16 @@
-import { Receipt, ShoppingBag, Wallet, type LucideIcon } from "lucide-react";
+import {
+  Receipt,
+  RotateCcw,
+  ShoppingBag,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
-export type BookId = "cash-book" | "sales-book" | "purchases-book";
+export type BookId =
+  | "cash-book"
+  | "sales-book"
+  | "sales-returns-book"
+  | "purchases-book";
 
 export type BookDefinition = {
   id: BookId;
@@ -25,6 +35,14 @@ export const BOOKS: BookDefinition[] = [
     description: "Every sale, split into cash and credit. Returns excluded.",
     group: "Sales",
     icon: Receipt,
+  },
+  {
+    id: "sales-returns-book",
+    name: "Sales returns book",
+    description:
+      "Every sales return, split into cash refunds, bank refunds, and credit adjustments.",
+    group: "Sales",
+    icon: RotateCcw,
   },
   {
     id: "purchases-book",
