@@ -1,0 +1,213 @@
+import { z } from "zod";
+
+import {
+  getTransactionScenarioConfig,
+  transactionScenarioConfig,
+} from "@/libs/transaction-scenarios";
+import type { TransactionScenario } from "@/services/transaction";
+
+const transactionScenarioValues = Object.keys(
+  transactionScenarioConfig,
+) as [TransactionScenario, ...TransactionScenario[]];
+
+const interpretationStatuses = [
+  "needs_clarification",
+  "ready",
+  "unsupported",
+] as const;
+
+const MAX_NAIRA_AMOUNT = Number.MAX_SAFE_INTEGER / 100;
+
+export const transactionInterpretationStatusSchema = z.enum(
+  interpretationStatuses,
+);
+
+export const transactionScenarioSchema = z.enum(transactionScenarioValues);
+
+export const transactionPaymentMethodSchema = z.enum(["cash", "bank"]);
+
+export const transactionAmountNairaSchema = z
+  .number()
+  .finite()
+  .positive({ error: "Amount must be greater than zero" })
+  .max(MAX_NAIRA_AMOUNT, { error: "Amount is too large" })
+  .refine((amount) => {
+    const kobo = amount * 100;
+    return (
+      Number.isSafeInteger(Math.round(kobo)) &&
+      Math.abs(kobo - Math.round(kobo)) < 1e-6
+    );
+  }, "Amount must have at most two decimal places");
+
+export const transactionDateSchema = z
+  .string({ error: "Transaction date is required" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, {
+    error: "Transaction date must use YYYY-MM-DD format",
+  })
+  .refine(isValidCalendarDate, {
+    error: "Transaction date must be a real calendar date",
+  });
+
+export const transactionDraftSchema = z
+  .object({
+    scenario: transactionScenarioSchema.nullable(),
+    description: z
+      .string()
+      .trim()
+      .min(1, { error: "Description cannot be empty" })
+      .nullable(),
+    amount: transactionAmountNairaSchema.nullable(),
+    paymentMethod: transactionPaymentMethodSchema.nullable(),
+    transactionDate: transactionDateSchema.nullable(),
+  })
+  .strict();
+
+export const transactionInterpretationSchema = z
+  .object({
+    status: transactionInterpretationStatusSchema,
+    draft: transactionDraftSchema,
+    question: z
+      .string()
+      .trim()
+      .min(1, { error: "A clarification question is required" })
+      .nullable(),
+    explanation: z
+      .string()
+      .trim()
+      .min(1, { error: "An unsupported explanation is required" })
+      .nullable(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.status === "ready") {
+      for (const issue of getDraftIssues(value.draft)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["draft", issue.field],
+          message: issue.message,
+        });
+      }
+
+      if (value.question !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["question"],
+          message: "A ready interpretation cannot include a question",
+        });
+      }
+
+      if (value.explanation !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["explanation"],
+          message: "A ready interpretation cannot include an explanation",
+        });
+      }
+
+      return;
+    }
+
+    if (value.status === "needs_clarification") {
+      if (value.question === null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["question"],
+          message: "A clarification question is required",
+        });
+      }
+
+      if (value.explanation !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["explanation"],
+          message: "A clarification response cannot include an explanation",
+        });
+      }
+
+      return;
+    }
+
+    if (value.explanation === null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["explanation"],
+        message: "An unsupported interpretation requires an explanation",
+      });
+    }
+
+    if (value.question !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["question"],
+        message: "An unsupported interpretation cannot include a question",
+      });
+    }
+  });
+
+export type TransactionInterpretationStatus = z.infer<
+  typeof transactionInterpretationStatusSchema
+>;
+export type TransactionDraft = z.infer<typeof transactionDraftSchema>;
+export type TransactionInterpretation = z.infer<
+  typeof transactionInterpretationSchema
+>;
+
+export function nairaToKobo(amount: number) {
+  const parsed = transactionAmountNairaSchema.safeParse(amount);
+
+  if (!parsed.success) {
+    throw new RangeError("Amount must be a positive Naira value");
+  }
+
+  return Math.round(parsed.data * 100);
+}
+
+function isValidCalendarDate(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function getDraftIssues(draft: TransactionDraft) {
+  const issues: Array<{
+    field: keyof TransactionDraft;
+    message: string;
+  }> = [];
+
+  if (draft.scenario === null) {
+    issues.push({ field: "scenario", message: "Scenario is required" });
+  }
+
+  if (draft.description === null) {
+    issues.push({ field: "description", message: "Description is required" });
+  }
+
+  if (draft.amount === null) {
+    issues.push({ field: "amount", message: "Amount is required" });
+  }
+
+  if (draft.transactionDate === null) {
+    issues.push({
+      field: "transactionDate",
+      message: "Transaction date is required",
+    });
+  }
+
+  if (
+    draft.scenario !== null &&
+    getTransactionScenarioConfig(draft.scenario).requiresPaymentMethod &&
+    draft.paymentMethod === null
+  ) {
+    issues.push({
+      field: "paymentMethod",
+      message: "Payment method is required for this scenario",
+    });
+  }
+
+  return issues;
+}
