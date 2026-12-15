@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { businesses } from "@/db/schema";
+import { initializeBusinessAccounts } from "@/libs/accounts";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 
@@ -45,9 +46,14 @@ export async function createBusiness(input: {
   }
 
   try {
-    await db
-      .insert(businesses)
-      .values({ ownerId: session.userId, name: parsed.data.name });
+    await db.transaction(async (tx) => {
+      const [business] = await tx
+        .insert(businesses)
+        .values({ ownerId: session.userId, name: parsed.data.name })
+        .returning({ id: businesses.id });
+
+      await initializeBusinessAccounts(business.id, tx);
+    });
 
     updateTag(`businesses:${session.userId}`);
 
