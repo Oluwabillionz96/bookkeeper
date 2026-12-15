@@ -19,6 +19,10 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/libs/errors";
+import {
+  forbidsPaymentMethod,
+  requiresPaymentMethod,
+} from "@/libs/transaction-scenarios";
 
 const transactionScenarios = [
   "cash_sale",
@@ -72,17 +76,6 @@ const TRANSACTION_TYPE_BY_SCENARIO = {
   purchase_return: "purchase_return",
 } satisfies Record<TransactionScenario, Transaction["type"]>;
 
-const PAYMENT_METHOD_REQUIRED_SCENARIOS: ReadonlySet<TransactionScenario> =
-  new Set([
-    "cash_sale",
-    "cash_purchase",
-    "business_expense",
-    "customer_debt_repayment",
-    "supplier_debt_payment",
-    "owner_investment",
-    "owner_withdrawal",
-  ]);
-
 export const recordTransactionSchema = z
   .object({
     businessId: z.string().min(1, { error: "Business ID is required" }),
@@ -100,13 +93,24 @@ export const recordTransactionSchema = z
   })
   .superRefine((value, ctx) => {
     if (
-      PAYMENT_METHOD_REQUIRED_SCENARIOS.has(value.scenario) &&
+      requiresPaymentMethod(value.scenario) &&
       value.paymentMethod === undefined
     ) {
       ctx.addIssue({
         code: "custom",
         path: ["paymentMethod"],
         message: "A payment method is required for this scenario",
+      });
+    }
+
+    if (
+      forbidsPaymentMethod(value.scenario) &&
+      value.paymentMethod !== undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["paymentMethod"],
+        message: "A payment method is not allowed for this scenario",
       });
     }
   });

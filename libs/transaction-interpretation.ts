@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import {
-  getTransactionScenarioConfig,
+  forbidsPaymentMethod,
+  requiresPaymentMethod,
   transactionScenarioConfig,
 } from "@/libs/transaction-scenarios";
 import type { TransactionScenario } from "@/services/transaction";
@@ -219,12 +220,23 @@ function getDraftIssues(draft: TransactionDraft) {
 
   if (
     draft.scenario !== null &&
-    getTransactionScenarioConfig(draft.scenario).requiresPaymentMethod &&
+    requiresPaymentMethod(draft.scenario) &&
     draft.paymentMethod === null
   ) {
     issues.push({
       field: "paymentMethod",
       message: "Payment method is required for this scenario",
+    });
+  }
+
+  if (
+    draft.scenario !== null &&
+    forbidsPaymentMethod(draft.scenario) &&
+    draft.paymentMethod !== null
+  ) {
+    issues.push({
+      field: "paymentMethod",
+      message: "Payment method is not allowed for this scenario",
     });
   }
 

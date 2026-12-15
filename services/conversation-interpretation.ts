@@ -19,6 +19,7 @@ import {
   type TransactionInterpretation,
 } from "@/libs/transaction-interpretation";
 import {
+  getPaymentMethodRule,
   getTransactionScenarioConfig,
   transactionScenarioConfig,
 } from "@/libs/transaction-scenarios";
@@ -318,9 +319,16 @@ function buildMessages(input: {
   )
     .map((scenario) => {
       const config = getTransactionScenarioConfig(scenario);
-      const paymentRule = config.requiresPaymentMethod
-        ? "Payment method is required."
-        : "Payment method may be null.";
+      const paymentRule = (() => {
+        switch (getPaymentMethodRule(scenario)) {
+          case "required":
+            return "Payment method is required.";
+          case "forbidden":
+            return "Payment method must be null.";
+          default:
+            return "Payment method may be null.";
+        }
+      })();
 
       return `- ${scenario}: ${config.label}. ${config.hint} ${paymentRule}`;
     })
@@ -355,7 +363,6 @@ function buildMessages(input: {
         "- For a needs_clarification interpretation, question must be non-empty and explanation must be null.",
         "- For an unsupported interpretation, explanation must be non-empty and question must be null.",
         "- Keep descriptions concise and do not invent amounts, dates, scenarios, or payment methods. If the user gives numbers that conflict (e.g. unit price and total), point out the mismatch and ask them to confirm the correct amount.",
-        "- For credit_sale and credit_purchase, set paymentMethod to null.",
         "- For sales_return and purchase_return, use cash or bank only when money changed hands now; otherwise set paymentMethod to null.",
         "",
         "Current draft JSON:",
