@@ -18,7 +18,7 @@ export default function BusinessDashboardError({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 py-8 text-foreground">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 items-center justify-center py-14">
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-7 text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-error-surface text-error">
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
@@ -48,6 +48,6 @@ export default function BusinessDashboardError({
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
