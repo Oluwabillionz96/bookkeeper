@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { createSession } from "@/libs/session";
 import { registerSchema } from "@/libs/zodSchema";
 
 export async function POST(request: Request) {
@@ -54,6 +55,8 @@ export async function POST(request: Request) {
         email: users.email,
         createdAt: users.createdAt,
       });
+
+    await createSession(user.id);
 
     return Response.json({ user }, { status: 201 });
   } catch (error) {

@@ -41,14 +41,11 @@ export async function createSession(userId: string) {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
 
-  const [session] = await db
+  await db
     .insert(sessions)
-    .values({ tokenHash: hashToken(token), userId, expiresAt })
-    .returning();
+    .values({ tokenHash: hashToken(token), userId, expiresAt });
 
   await writeSessionCookie(token, expiresAt);
-
-  return session;
 }
 
 export async function getSession() {

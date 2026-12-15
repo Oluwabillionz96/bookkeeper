@@ -20,4 +20,15 @@ export const registerSchema = z.object({
     .regex(/[^A-Za-z0-9]/, { error: "Password must include a symbol" }),
 });
 
+export const loginSchema = z.object({
+  email: z.preprocess(
+    (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
+    z.email({ error: "Enter a valid email address" }),
+  ),
+  password: z.string({ error: "Password is required" }).min(1, {
+    error: "Password is required",
+  }),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
