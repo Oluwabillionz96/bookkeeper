@@ -86,7 +86,17 @@ export const transactions = sqliteTable(
     description: text("description").notNull(),
     amount: integer("amount").notNull(),
     type: text("type", {
-      enum: ["sale", "purchase", "expense", "income", "other"],
+      enum: [
+        "sale",
+        "purchase",
+        "expense",
+        "customer_debt_repayment",
+        "supplier_debt_payment",
+        "owner_investment",
+        "owner_withdrawal",
+        "sales_return",
+        "purchase_return",
+      ],
     }).notNull(),
     transactionDate: integer("transaction_date", {
       mode: "timestamp",
