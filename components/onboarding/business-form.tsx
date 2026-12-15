@@ -32,7 +32,7 @@ export function BusinessForm({
           className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to dashboard
+          Back to businesses
         </Link>
       ) : null}
       <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-eyebrow">
@@ -112,7 +112,7 @@ export function BusinessForm({
       {showSkip ? (
         <div className="mt-6 text-center">
           <Link
-            href="/dashboard"
+            href="/businesses"
             className="text-sm font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
           >
             Skip for now

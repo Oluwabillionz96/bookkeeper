@@ -74,7 +74,7 @@ export function useLoginForm() {
       });
 
       if (response.ok) {
-        router.push("/dashboard");
+        router.push("/businesses");
         return;
       }
 

@@ -6,13 +6,13 @@ import { DashboardEmptyState } from "@/components/dashboard/empty-state";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = {
-  title: "Dashboard | Bookkeeper",
+  title: "Businesses | Bookkeeper",
   description: "Your Bookkeeper workspace.",
 };
 
 export const instant = false;
 
-export default async function DashboardPage() {
+export default async function BusinessesPage() {
   const userBusinesses = await getBusinesses();
 
   const hasBusinesses = userBusinesses.length > 0;
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
 
       <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-16">
         <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-eyebrow">
-          Dashboard
+          Businesses
         </p>
         <h1 className="mt-3 font-display text-[clamp(2.6rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em]">
           {hasBusinesses ? "Your books have a home." : "Your workspace is ready."}

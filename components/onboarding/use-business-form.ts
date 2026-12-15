@@ -48,7 +48,7 @@ export function useBusinessForm() {
       const result = await createBusiness({ name: name.trim() });
 
       if (result.status === "success") {
-        router.push("/dashboard");
+        router.push("/businesses");
         return;
       }
 

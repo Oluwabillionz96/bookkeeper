@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-const protectedPages = ["/dashboard", "/onboarding", "/businesses"];
+const protectedPages = ["/onboarding", "/businesses"];
 
 function matchesRoute(pathname: string, routes: string[]) {
   return routes.some(
@@ -10,6 +10,7 @@ function matchesRoute(pathname: string, routes: string[]) {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
   const hasSession = Boolean(request.cookies.get("session")?.value);
 
   const isProtectedPage = matchesRoute(pathname, protectedPages);
@@ -17,7 +18,7 @@ export function proxy(request: NextRequest) {
   if (hasSession) {
     return isProtectedPage
       ? NextResponse.next()
-      : NextResponse.redirect(new URL("/dashboard", request.url));
+      : NextResponse.redirect(new URL("/businesses", request.url));
   }
 
   if (isProtectedPage) {
