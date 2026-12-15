@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   sqliteTable,
@@ -123,6 +125,40 @@ export const journalEntries = sqliteTable(
   (table) => [index("journal_entries_business_id_idx").on(table.businessId)],
 );
 
+export const journalEntryLines = sqliteTable(
+  "journal_entry_lines",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    journalEntryId: text("journal_entry_id")
+      .notNull()
+      .references(() => journalEntries.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "restrict" }),
+    debit: integer("debit").notNull().default(0),
+    credit: integer("credit").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    index("journal_entry_lines_journal_entry_id_idx").on(table.journalEntryId),
+    index("journal_entry_lines_account_id_idx").on(table.accountId),
+    check("journal_entry_lines_debit_non_negative", sql`${table.debit} >= 0`),
+    check("journal_entry_lines_credit_non_negative", sql`${table.credit} >= 0`),
+    check(
+      "journal_entry_lines_not_both_positive",
+      sql`NOT (${table.debit} > 0 AND ${table.credit} > 0)`,
+    ),
+    check(
+      "journal_entry_lines_one_positive",
+      sql`${table.debit} > 0 OR ${table.credit} > 0`,
+    ),
+  ],
+);
+
 export const sessions = sqliteTable(
   "sessions",
   {
@@ -148,5 +184,7 @@ export type Transaction = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type NewJournalEntry = typeof journalEntries.$inferInsert;
+export type JournalEntryLine = typeof journalEntryLines.$inferSelect;
+export type NewJournalEntryLine = typeof journalEntryLines.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
 export type NewSession = typeof sessions.$inferInsert;
