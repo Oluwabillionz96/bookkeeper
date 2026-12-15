@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { getBusinessDashboard } from "@/app/businesses/actions";
+import { RecordWithAiButton } from "@/components/conversations/record-with-ai-button";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { formatNaira } from "@/libs/format";
 
@@ -65,13 +66,16 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
             {business.name}
           </h1>
         </div>
-        <Link
-          href={`/businesses/${business.id}/transactions/new`}
-          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Record transaction
-        </Link>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <RecordWithAiButton businessId={business.id} />
+          <Link
+            href={`/businesses/${business.id}/transactions/new`}
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 sm:w-auto"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Record transaction
+          </Link>
+        </div>
       </section>
 
       {summaryCards.length > 0 ? (

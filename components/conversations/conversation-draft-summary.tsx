@@ -1,0 +1,164 @@
+import { formatNaira } from "@/libs/format";
+import { getPaymentMethodLabel } from "@/libs/transaction-display";
+import {
+  nairaToKobo,
+  type TransactionDraft,
+} from "@/libs/transaction-interpretation";
+import { getTransactionScenarioConfig } from "@/libs/transaction-scenarios";
+
+type ConversationDraftSummaryProps = {
+  draft: TransactionDraft | null;
+};
+
+type DraftDetail = {
+  label: string;
+  value: string;
+  filled: boolean;
+  required: boolean;
+};
+
+const draftDateFormatter = new Intl.DateTimeFormat("en-NG", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function formatDraftDate(value: string) {
+  return draftDateFormatter.format(new Date(`${value}T00:00:00Z`));
+}
+
+export function ConversationDraftSummary({
+  draft,
+}: ConversationDraftSummaryProps) {
+  if (!draft || draft.scenario === null) {
+    return (
+      <section
+        aria-labelledby="conversation-draft-heading"
+        className="rounded-2xl border border-dashed border-border-strong bg-surface-muted p-4"
+      >
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+          Transaction draft
+        </p>
+        <h2
+          id="conversation-draft-heading"
+          className="sr-only"
+        >
+          Transaction draft
+        </h2>
+        <p className="mt-2 text-sm leading-5 text-muted">
+          Details will appear here as you chat.
+        </p>
+      </section>
+    );
+  }
+
+  const scenario = getTransactionScenarioConfig(draft.scenario);
+  const details: DraftDetail[] = [
+    {
+      label: "Description",
+      value: draft.description ?? "Not yet",
+      filled: draft.description !== null,
+      required: true,
+    },
+    {
+      label: "Amount",
+      value:
+        draft.amount === null
+          ? "Not yet"
+          : formatNaira(nairaToKobo(draft.amount)),
+      filled: draft.amount !== null,
+      required: true,
+    },
+    {
+      label: "Date",
+      value: draft.transactionDate
+        ? formatDraftDate(draft.transactionDate)
+        : "Not yet",
+      filled: draft.transactionDate !== null,
+      required: true,
+    },
+  ];
+
+  if (scenario.requiresPaymentMethod || draft.paymentMethod !== null) {
+    details.push({
+      label: "Payment",
+      value: draft.paymentMethod
+        ? getPaymentMethodLabel(draft.paymentMethod)
+        : "Not yet",
+      filled: draft.paymentMethod !== null,
+      required: scenario.requiresPaymentMethod,
+    });
+  }
+
+  const requiredDetails = details.filter((detail) => detail.required);
+  const capturedCount = requiredDetails.filter(
+    (detail) => detail.filled,
+  ).length;
+  const missingDetails = requiredDetails
+    .filter((detail) => !detail.filled)
+    .map((detail) => detail.label);
+  const progress = Math.round(
+    (capturedCount / requiredDetails.length) * 100,
+  );
+
+  return (
+    <section
+      aria-labelledby="conversation-draft-heading"
+      className="rounded-2xl border border-border bg-surface p-4"
+    >
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+        Transaction draft
+      </p>
+      <h2
+        id="conversation-draft-heading"
+        className="mt-1 font-display text-[1.3rem] leading-tight tracking-[-0.01em]"
+      >
+        {scenario.label}
+      </h2>
+
+      <div className="mt-4 flex items-center gap-3">
+        <div
+          role="progressbar"
+          aria-label="Transaction details captured"
+          aria-valuemin={0}
+          aria-valuemax={requiredDetails.length}
+          aria-valuenow={capturedCount}
+          className="h-1.5 flex-1 overflow-hidden rounded-full bg-border"
+        >
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted">
+          {capturedCount} of {requiredDetails.length}
+        </span>
+      </div>
+
+      <dl className="mt-3 divide-y divide-border/70 border-t border-border/70">
+        {details.map((detail) => (
+          <div
+            key={detail.label}
+            className="flex items-baseline justify-between gap-3 py-2.5"
+          >
+            <dt className="shrink-0 text-[12px] text-muted">{detail.label}</dt>
+            <dd
+              className={`min-w-0 break-words text-right text-[13px] ${
+                detail.filled ? "font-medium text-foreground" : "text-muted"
+              }`}
+            >
+              {detail.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-3 text-[13px] leading-5 text-muted">
+        {missingDetails.length > 0
+          ? `Still needed: ${missingDetails.join(", ")}.`
+          : "All key details are captured."}
+      </p>
+    </section>
+  );
+}

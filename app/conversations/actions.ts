@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { z } from "zod";
 
@@ -79,6 +79,9 @@ export type AbandonConversationResult =
   | { status: "success"; conversation: Conversation }
   | { status: "conflict"; message: string }
   | ConversationErrorResult;
+
+export type RetryConversationInterpretationResult =
+  InterpretConversationMessageResult;
 
 export async function createConversation(
   input: unknown,
@@ -252,6 +255,81 @@ export async function addUserMessage(
     };
   } catch (error) {
     logError("Conversation message creation failed", error);
+    return { status: "error", message: "Something went wrong" };
+  }
+}
+
+export async function retryConversationInterpretation(
+  input: unknown,
+): Promise<RetryConversationInterpretationResult> {
+  const session = await getSession();
+
+  if (!session) {
+    return { status: "unauthenticated" };
+  }
+
+  const parsed = getConversationSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      status: "invalid",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const [latestMessage] = await db
+      .select({
+        role: conversationMessages.role,
+        content: conversationMessages.content,
+        conversationStatus: conversations.status,
+      })
+      .from(conversationMessages)
+      .innerJoin(
+        conversations,
+        eq(conversations.id, conversationMessages.conversationId),
+      )
+      .innerJoin(businesses, eq(businesses.id, conversations.businessId))
+      .where(
+        and(
+          eq(conversationMessages.conversationId, parsed.data.conversationId),
+          eq(conversations.userId, session.userId),
+          eq(businesses.ownerId, session.userId),
+        ),
+      )
+      .orderBy(desc(conversationMessages.createdAt))
+      .limit(1);
+
+    if (!latestMessage) {
+      return { status: "forbidden" };
+    }
+
+    if (latestMessage.conversationStatus !== "active") {
+      return {
+        status: "conflict",
+        message: "Conversation is no longer active",
+      };
+    }
+
+    if (latestMessage.role !== "user") {
+      return {
+        status: "conflict",
+        message: "The assistant has already replied to the latest message",
+      };
+    }
+
+    const result = await interpretConversationMessage({
+      conversationId: parsed.data.conversationId,
+      content: latestMessage.content,
+    });
+
+    if (result.status === "success") {
+      updateTag(`conversation:${parsed.data.conversationId}`);
+    }
+
+    return result;
+  } catch (error) {
+    logError("Conversation interpretation retry failed", error);
     return { status: "error", message: "Something went wrong" };
   }
 }
