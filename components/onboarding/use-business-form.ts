@@ -51,7 +51,7 @@ export function useBusinessForm() {
       });
 
       if (response.status === 201) {
-        router.push("/");
+        router.push("/dashboard");
         return;
       }
 

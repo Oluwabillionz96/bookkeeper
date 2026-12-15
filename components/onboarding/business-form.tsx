@@ -91,7 +91,7 @@ export function BusinessForm() {
 
       <div className="mt-6 text-center">
         <Link
-          href="/"
+          href="/dashboard"
           className="text-sm font-medium text-[#0E2B22] underline underline-offset-4 transition hover:text-[#17453A]"
         >
           Skip for now
