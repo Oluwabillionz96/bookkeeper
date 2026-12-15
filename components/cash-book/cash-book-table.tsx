@@ -70,7 +70,10 @@ export function CashBookTable({
             </thead>
             <tbody className="divide-y divide-border">
               {entries.map((entry) => (
-                <tr key={entry.id} className="transition hover:bg-surface-muted">
+                <tr
+                  key={entry.id}
+                  className="group relative transition hover:bg-surface-muted focus-within:bg-surface-muted"
+                >
                   <td className="whitespace-nowrap px-4 py-4 text-muted">
                     {formatDate(entry.transactionDate)}
                   </td>
@@ -80,7 +83,7 @@ export function CashBookTable({
                       aria-haspopup="dialog"
                       aria-label={`View details for ${entry.description}`}
                       onClick={() => setSelectedId(entry.transactionId)}
-                      className="rounded text-left text-sm font-medium text-foreground underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                      className="cursor-pointer rounded text-left text-sm font-medium text-foreground underline-offset-4 transition group-hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 after:absolute after:inset-0 after:z-10 after:content-['']"
                     >
                       {entry.description}
                     </button>
