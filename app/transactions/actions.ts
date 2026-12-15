@@ -1,0 +1,67 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { db } from "@/db";
+import { businesses, type Transaction } from "@/db/schema";
+import { logError, ValidationError } from "@/libs/errors";
+import { getSession } from "@/libs/session";
+import {
+  recordTransaction as recordTransactionService,
+  recordTransactionSchema,
+} from "@/services/transaction";
+
+export type RecordTransactionActionResult =
+  | { status: "success"; transaction: Transaction }
+  | { status: "unauthenticated" }
+  | { status: "forbidden" }
+  | { status: "invalid"; fieldErrors: Record<string, string[] | undefined> }
+  | { status: "error"; message: string };
+
+export async function recordTransaction(
+  input: unknown,
+): Promise<RecordTransactionActionResult> {
+  try {
+    const session = await getSession();
+
+    if (!session) {
+      return { status: "unauthenticated" };
+    }
+
+    const parsed = recordTransactionSchema.safeParse(input);
+
+    if (!parsed.success) {
+      return {
+        status: "invalid",
+        fieldErrors: z.flattenError(parsed.error).fieldErrors,
+      };
+    }
+
+    const [business] = await db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(
+        and(
+          eq(businesses.id, parsed.data.businessId),
+          eq(businesses.ownerId, session.userId),
+        ),
+      )
+      .limit(1);
+
+    if (!business) {
+      return { status: "forbidden" };
+    }
+
+    const { transaction } = await recordTransactionService(parsed.data);
+
+    return { status: "success", transaction };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return { status: "invalid", fieldErrors: error.fieldErrors };
+    }
+
+    logError("Transaction recording failed", error);
+    return { status: "error", message: "Something went wrong" };
+  }
+}

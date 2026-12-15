@@ -81,7 +81,7 @@ const PAYMENT_METHOD_REQUIRED_SCENARIOS: ReadonlySet<TransactionScenario> =
     "owner_withdrawal",
   ]);
 
-const recordTransactionSchema = z
+export const recordTransactionSchema = z
   .object({
     businessId: z.string().min(1, { error: "Business ID is required" }),
     description: z
