@@ -55,9 +55,6 @@ export const accounts = sqliteTable(
       enum: ["debit", "credit"],
     }).notNull(),
     description: text("description"),
-    isSystem: integer("is_system", { mode: "boolean" })
-      .notNull()
-      .default(false),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .$defaultFn(() => new Date()),
