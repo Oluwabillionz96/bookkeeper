@@ -109,6 +109,10 @@ export const recordTransactionSchema = z
     }
   });
 
+export type TransactionDb = Parameters<
+  Parameters<typeof db.transaction>[0]
+>[0];
+
 type JournalPosting = {
   debitCode: string;
   creditCode: string;
@@ -197,6 +201,26 @@ function getJournalPosting(input: RecordTransactionInput): JournalPosting {
 }
 
 export async function recordTransaction(input: RecordTransactionInput) {
+  try {
+    return await db.transaction((tx) =>
+      recordTransactionWithinTransaction(input, tx),
+    );
+  } catch (error) {
+    if (isAppError(error)) {
+      throw error;
+    }
+
+    throw new DBError("Failed to record transaction", {
+      operation: "recordTransaction",
+      cause: error,
+    });
+  }
+}
+
+export async function recordTransactionWithinTransaction(
+  input: RecordTransactionInput,
+  tx: TransactionDb,
+) {
   const parsed = recordTransactionSchema.safeParse(input);
 
   if (!parsed.success) {
@@ -209,111 +233,98 @@ export async function recordTransaction(input: RecordTransactionInput) {
   const data = parsed.data;
   const posting = getJournalPosting(data);
 
-  try {
-    return await db.transaction(async (tx) => {
-      const [business] = await tx
-        .select({ id: businesses.id })
-        .from(businesses)
-        .where(eq(businesses.id, data.businessId))
-        .limit(1);
+  const [business] = await tx
+    .select({ id: businesses.id })
+    .from(businesses)
+    .where(eq(businesses.id, data.businessId))
+    .limit(1);
 
-      if (!business) {
-        throw new NotFoundError("Business not found");
-      }
+  if (!business) {
+    throw new NotFoundError("Business not found");
+  }
 
-      const requiredCodes = [posting.debitCode, posting.creditCode];
-      const accountRows = await tx
-        .select()
-        .from(accounts)
-        .where(
-          and(
-            eq(accounts.businessId, data.businessId),
-            inArray(accounts.code, requiredCodes),
-          ),
-        );
+  const requiredCodes = [posting.debitCode, posting.creditCode];
+  const accountRows = await tx
+    .select()
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.businessId, data.businessId),
+        inArray(accounts.code, requiredCodes),
+      ),
+    );
 
-      const accountByCode = new Map(
-        accountRows.map((account) => [account.code, account]),
-      );
-      const debitAccount = accountByCode.get(posting.debitCode);
-      const creditAccount = accountByCode.get(posting.creditCode);
+  const accountByCode = new Map(
+    accountRows.map((account) => [account.code, account]),
+  );
+  const debitAccount = accountByCode.get(posting.debitCode);
+  const creditAccount = accountByCode.get(posting.creditCode);
 
-      if (!debitAccount || !creditAccount) {
-        const missingCodes = requiredCodes.filter(
-          (code) => !accountByCode.has(code),
-        );
+  if (!debitAccount || !creditAccount) {
+    const missingCodes = requiredCodes.filter(
+      (code) => !accountByCode.has(code),
+    );
 
-        throw new NotFoundError(
-          `Missing required accounts for this business: ${missingCodes.join(", ")}`,
-        );
-      }
+    throw new NotFoundError(
+      `Missing required accounts for this business: ${missingCodes.join(", ")}`,
+    );
+  }
 
-      const [transaction] = await tx
-        .insert(transactions)
-        .values({
-          businessId: data.businessId,
-          description: data.description,
-          amount: data.amount,
-          type: TRANSACTION_TYPE_BY_SCENARIO[data.scenario],
-          transactionDate: data.transactionDate,
-        })
-        .returning();
+  const [transaction] = await tx
+    .insert(transactions)
+    .values({
+      businessId: data.businessId,
+      description: data.description,
+      amount: data.amount,
+      type: TRANSACTION_TYPE_BY_SCENARIO[data.scenario],
+      transactionDate: data.transactionDate,
+    })
+    .returning();
 
-      const [journalEntry] = await tx
-        .insert(journalEntries)
-        .values({
-          businessId: data.businessId,
-          transactionId: transaction.id,
-        })
-        .returning();
+  const [journalEntry] = await tx
+    .insert(journalEntries)
+    .values({
+      businessId: data.businessId,
+      transactionId: transaction.id,
+    })
+    .returning();
 
-      const journalEntryLinesResult = await tx
-        .insert(journalEntryLines)
-        .values([
-          {
-            journalEntryId: journalEntry.id,
-            accountId: debitAccount.id,
-            debit: data.amount,
-            credit: 0,
-          },
-          {
-            journalEntryId: journalEntry.id,
-            accountId: creditAccount.id,
-            debit: 0,
-            credit: data.amount,
-          },
-        ])
-        .returning();
+  const journalEntryLinesResult = await tx
+    .insert(journalEntryLines)
+    .values([
+      {
+        journalEntryId: journalEntry.id,
+        accountId: debitAccount.id,
+        debit: data.amount,
+        credit: 0,
+      },
+      {
+        journalEntryId: journalEntry.id,
+        accountId: creditAccount.id,
+        debit: 0,
+        credit: data.amount,
+      },
+    ])
+    .returning();
 
-      const totalDebit = journalEntryLinesResult.reduce(
-        (total, line) => total + line.debit,
-        0,
-      );
-      const totalCredit = journalEntryLinesResult.reduce(
-        (total, line) => total + line.credit,
-        0,
-      );
+  const totalDebit = journalEntryLinesResult.reduce(
+    (total, line) => total + line.debit,
+    0,
+  );
+  const totalCredit = journalEntryLinesResult.reduce(
+    (total, line) => total + line.credit,
+    0,
+  );
 
-      if (totalDebit !== totalCredit) {
-        throw new AppError("Journal entry is not balanced", {
-          code: "UNBALANCED_JOURNAL_ENTRY",
-        });
-      }
-
-      return {
-        transaction,
-        journalEntry,
-        journalEntryLines: journalEntryLinesResult,
-      };
-    });
-  } catch (error) {
-    if (isAppError(error)) {
-      throw error;
-    }
-
-    throw new DBError("Failed to record transaction", {
-      operation: "recordTransaction",
-      cause: error,
+  if (totalDebit !== totalCredit) {
+    throw new AppError("Journal entry is not balanced", {
+      code: "UNBALANCED_JOURNAL_ENTRY",
     });
   }
+
+  return {
+    transaction,
+    journalEntry,
+    journalEntryLines: journalEntryLinesResult,
+  };
 }

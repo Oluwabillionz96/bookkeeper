@@ -11,10 +11,21 @@ const dateFormatter = new Intl.DateTimeFormat("en-NG", {
   year: "numeric",
 });
 
+const dateInputFormatter = new Intl.DateTimeFormat("en-NG", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 export function formatNaira(kobo: number) {
   return nairaFormatter.format(kobo / 100);
 }
 
 export function formatDate(date: Date) {
   return dateFormatter.format(date);
+}
+
+export function formatDateInput(value: string) {
+  return dateInputFormatter.format(new Date(`${value}T00:00:00Z`));
 }

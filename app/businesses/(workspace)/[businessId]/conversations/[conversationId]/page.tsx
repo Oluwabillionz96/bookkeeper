@@ -69,6 +69,7 @@ export default async function ConversationPage({
           businessName={dashboard.business.name}
           initialConversation={conversationResult.conversation}
           initialMessages={conversationResult.messages}
+          initialTransaction={conversationResult.transaction}
         />
       </div>
     </div>

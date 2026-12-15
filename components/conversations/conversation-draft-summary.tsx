@@ -1,4 +1,4 @@
-import { formatNaira } from "@/libs/format";
+import { formatDateInput, formatNaira } from "@/libs/format";
 import { getPaymentMethodLabel } from "@/libs/transaction-display";
 import {
   nairaToKobo,
@@ -16,17 +16,6 @@ type DraftDetail = {
   filled: boolean;
   required: boolean;
 };
-
-const draftDateFormatter = new Intl.DateTimeFormat("en-NG", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function formatDraftDate(value: string) {
-  return draftDateFormatter.format(new Date(`${value}T00:00:00Z`));
-}
 
 export function ConversationDraftSummary({
   draft,
@@ -73,7 +62,7 @@ export function ConversationDraftSummary({
     {
       label: "Date",
       value: draft.transactionDate
-        ? formatDraftDate(draft.transactionDate)
+        ? formatDateInput(draft.transactionDate)
         : "Not yet",
       filled: draft.transactionDate !== null,
       required: true,

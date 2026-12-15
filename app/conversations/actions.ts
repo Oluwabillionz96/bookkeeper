@@ -1,7 +1,7 @@
 "use server";
 
-import { and, asc, desc, eq } from "drizzle-orm";
-import { cacheLife, cacheTag, updateTag } from "next/cache";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -9,15 +9,30 @@ import {
   businesses,
   conversationMessages,
   conversations,
+  transactions,
   type Conversation,
   type ConversationMessage,
+  type Transaction,
 } from "@/db/schema";
-import { logError } from "@/libs/errors";
+import { ConflictError, logError, ValidationError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
+import {
+  nairaToKobo,
+  parseTransactionDateInput,
+  transactionInterpretationSchema,
+} from "@/libs/transaction-interpretation";
 import {
   interpretConversationMessage,
   type InterpretConversationMessageResult,
 } from "@/services/conversation-interpretation";
+import {
+  recordTransactionWithinTransaction,
+  type RecordTransactionInput,
+} from "@/services/transaction";
+
+function updateTag(tag: string) {
+  revalidateTag(tag, { expire: 0 });
+}
 
 const businessIdSchema = z
   .string()
@@ -48,6 +63,10 @@ const abandonConversationSchema = z.object({
   conversationId: conversationIdSchema,
 });
 
+const confirmConversationTransactionSchema = z.object({
+  conversationId: conversationIdSchema,
+});
+
 type ConversationErrorResult =
   | { status: "unauthenticated" }
   | { status: "forbidden" }
@@ -63,6 +82,7 @@ export type GetConversationResult =
       status: "success";
       conversation: Conversation;
       messages: ConversationMessage[];
+      transaction: Transaction | null;
     }
   | ConversationErrorResult;
 
@@ -82,6 +102,15 @@ export type AbandonConversationResult =
 
 export type RetryConversationInterpretationResult =
   InterpretConversationMessageResult;
+
+export type ConfirmConversationTransactionResult =
+  | {
+      status: "success";
+      conversation: Conversation;
+      transaction: Transaction;
+    }
+  | { status: "conflict"; message: string }
+  | ConversationErrorResult;
 
 export async function createConversation(
   input: unknown,
@@ -334,6 +363,148 @@ export async function retryConversationInterpretation(
   }
 }
 
+export async function confirmConversationTransaction(
+  input: unknown,
+): Promise<ConfirmConversationTransactionResult> {
+  const session = await getSession();
+
+  if (!session) {
+    return { status: "unauthenticated" };
+  }
+
+  const parsed = confirmConversationTransactionSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return {
+      status: "invalid",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [conversation] = await tx
+        .select({
+          id: conversations.id,
+          businessId: conversations.businessId,
+          status: conversations.status,
+          draft: conversations.draft,
+          transactionId: conversations.transactionId,
+        })
+        .from(conversations)
+        .innerJoin(businesses, eq(businesses.id, conversations.businessId))
+        .where(
+          and(
+            eq(conversations.id, parsed.data.conversationId),
+            eq(conversations.userId, session.userId),
+            eq(businesses.ownerId, session.userId),
+          ),
+        )
+        .limit(1);
+
+      if (!conversation) {
+        return { status: "forbidden" } as const;
+      }
+
+      if (conversation.status !== "active" || conversation.transactionId) {
+        return {
+          status: "conflict",
+          message: "This conversation has already been completed",
+        } as const;
+      }
+
+      const interpretation = transactionInterpretationSchema.safeParse({
+        status: "ready",
+        draft: conversation.draft,
+        question: null,
+        explanation: null,
+      });
+
+      if (!interpretation.success) {
+        return {
+          status: "invalid",
+          fieldErrors: z.flattenError(interpretation.error).fieldErrors,
+        } as const;
+      }
+
+      const draft = interpretation.data.draft;
+      const transactionInput: RecordTransactionInput = {
+        businessId: conversation.businessId,
+        description: draft.description!,
+        amount: nairaToKobo(draft.amount!),
+        scenario: draft.scenario!,
+        transactionDate: parseTransactionDateInput(draft.transactionDate!),
+        ...(draft.paymentMethod
+          ? { paymentMethod: draft.paymentMethod }
+          : {}),
+      };
+
+      const { transaction } = await recordTransactionWithinTransaction(
+        transactionInput,
+        tx,
+      );
+
+      const [updatedConversation] = await tx
+        .update(conversations)
+        .set({
+          status: "completed",
+          transactionId: transaction.id,
+          draft: interpretation.data.draft,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(conversations.id, conversation.id),
+            eq(conversations.status, "active"),
+            isNull(conversations.transactionId),
+          ),
+        )
+        .returning();
+
+      if (!updatedConversation) {
+        throw new ConflictError(
+          "This conversation has already been completed",
+        );
+      }
+
+      return {
+        status: "success",
+        conversation: updatedConversation,
+        transaction,
+      } as const;
+    });
+
+    if (result.status === "success") {
+      revalidateTag(`conversation:${parsed.data.conversationId}`, {
+        expire: 0,
+      });
+      revalidateTag(`business-dashboard:${result.conversation.businessId}`, {
+        expire: 0,
+      });
+      revalidateTag(`business-transactions:${result.conversation.businessId}`, {
+        expire: 0,
+      });
+    }
+
+    return result;
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return { status: "invalid", fieldErrors: error.fieldErrors };
+    }
+
+    if (error instanceof ConflictError) {
+      return { status: "conflict", message: error.message };
+    }
+
+    logError("Conversation transaction confirmation failed", error);
+    return {
+      status: "error",
+      message:
+        "We couldn't save this transaction. Your details are unchanged. Please try again.",
+    };
+  }
+}
+
 export async function abandonConversation(
   input: unknown,
 ): Promise<AbandonConversationResult> {
@@ -422,6 +593,7 @@ async function getConversationByUserId(
 ): Promise<{
   conversation: Conversation;
   messages: ConversationMessage[];
+  transaction: Transaction | null;
 } | null> {
   "use cache";
   cacheTag(`conversation:${conversationId}`);
@@ -444,14 +616,29 @@ async function getConversationByUserId(
     return null;
   }
 
-  const messages = await db
-    .select()
-    .from(conversationMessages)
-    .where(eq(conversationMessages.conversationId, conversationId))
-    .orderBy(asc(conversationMessages.createdAt));
+  const [messages, transactionRows] = await Promise.all([
+    db
+      .select()
+      .from(conversationMessages)
+      .where(eq(conversationMessages.conversationId, conversationId))
+      .orderBy(asc(conversationMessages.createdAt)),
+    row.conversation.transactionId
+      ? db
+          .select()
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.id, row.conversation.transactionId),
+              eq(transactions.businessId, row.conversation.businessId),
+            ),
+          )
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
 
   return {
     conversation: row.conversation,
     messages,
+    transaction: transactionRows[0] ?? null,
   };
 }

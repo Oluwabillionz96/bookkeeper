@@ -7,10 +7,12 @@ import { TransactionHistoryList } from "./transaction-history-list";
 
 type TransactionHistoryProps = {
   params: Promise<{ businessId: string }>;
+  selectedTransactionId: string | null;
 };
 
 export async function TransactionHistory({
   params,
+  selectedTransactionId,
 }: TransactionHistoryProps) {
   const { businessId } = await params;
   const { business, transactions } = await getBusinessTransactions(businessId);
@@ -47,7 +49,10 @@ export async function TransactionHistory({
         </Link>
       </section>
 
-      <TransactionHistoryList transactions={transactions} />
+      <TransactionHistoryList
+        transactions={transactions}
+        initialSelectedTransactionId={selectedTransactionId}
+      />
     </div>
   );
 }

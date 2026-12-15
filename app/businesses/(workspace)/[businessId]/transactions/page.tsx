@@ -11,12 +11,26 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-export default function TransactionsPage({
+type TransactionsPageProps = PageProps<"/businesses/[businessId]/transactions">;
+
+function toTransactionId(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : null;
+}
+
+export default async function TransactionsPage({
   params,
-}: PageProps<"/businesses/[businessId]/transactions">) {
+  searchParams,
+}: TransactionsPageProps) {
+  const selectedTransactionId = toTransactionId(
+    (await searchParams).transactionId,
+  );
+
   return (
     <Suspense fallback={<TransactionHistorySkeleton />}>
-      <TransactionHistory params={params} />
+      <TransactionHistory
+        params={params}
+        selectedTransactionId={selectedTransactionId}
+      />
     </Suspense>
   );
 }

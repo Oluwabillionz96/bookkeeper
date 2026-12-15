@@ -14,6 +14,7 @@ import { TransactionList } from "./transaction-list";
 
 type TransactionHistoryListProps = {
   transactions: TransactionHistoryItem[];
+  initialSelectedTransactionId?: string | null;
 };
 
 function countLabel(count: number) {
@@ -22,6 +23,7 @@ function countLabel(count: number) {
 
 export function TransactionHistoryList({
   transactions,
+  initialSelectedTransactionId = null,
 }: TransactionHistoryListProps) {
   const filterId = useId();
   const [filter, setFilter] = useState<TransactionType | "all">("all");
@@ -94,7 +96,10 @@ export function TransactionHistoryList({
       </div>
 
       {filteredTransactions.length > 0 ? (
-        <TransactionList transactions={filteredTransactions} />
+        <TransactionList
+          transactions={filteredTransactions}
+          initialSelectedTransactionId={initialSelectedTransactionId}
+        />
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-muted px-6 py-10">
           <h2 className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]">

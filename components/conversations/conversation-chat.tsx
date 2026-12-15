@@ -12,13 +12,20 @@ import {
 import { useEffect, useRef } from "react";
 
 import { ConversationDraftSummary } from "@/components/conversations/conversation-draft-summary";
+import { ConversationTransactionReview } from "@/components/conversations/conversation-transaction-review";
+import { ConversationTransactionSuccess } from "@/components/conversations/conversation-transaction-success";
 import { useConversationChat } from "@/components/conversations/use-conversation-chat";
-import type { Conversation, ConversationMessage } from "@/db/schema";
+import type {
+  Conversation,
+  ConversationMessage,
+  Transaction,
+} from "@/db/schema";
 
 type ConversationChatProps = {
   businessName: string;
   initialConversation: Conversation;
   initialMessages: ConversationMessage[];
+  initialTransaction: Transaction | null;
 };
 
 const statusConfig = {
@@ -95,12 +102,29 @@ export function ConversationChat({
   businessName,
   initialConversation,
   initialMessages,
+  initialTransaction,
 }: ConversationChatProps) {
-  const chat = useConversationChat(initialConversation, initialMessages);
+  const chat = useConversationChat(
+    initialConversation,
+    initialMessages,
+    initialTransaction,
+  );
   const listRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const assistantName = "AI assistant";
   const isWorking = chat.pending === "send" || chat.pending === "retry";
   const status = statusConfig[chat.status];
+  const visibleError = chat.error?.kind === "confirm" ? null : chat.error;
+  const reviewError =
+    chat.error?.kind === "confirm" ? chat.error.message : null;
+
+  function focusComposer() {
+    composerRef.current?.scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+    composerRef.current?.focus({ preventScroll: true });
+  }
 
   useEffect(() => {
     const list = listRef.current;
@@ -108,7 +132,7 @@ export function ConversationChat({
     if (list) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [chat.messages, chat.pending, chat.error]);
+  }, [chat.messages, chat.pending, visibleError]);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
@@ -203,7 +227,7 @@ export function ConversationChat({
         </div>
 
         <div className="border-t border-border px-4 py-3 sm:px-5">
-          {chat.error ? (
+          {visibleError ? (
             <div
               role="alert"
               className="mb-3 rounded-xl border border-error-border bg-error-surface px-3.5 py-2.5"
@@ -215,9 +239,9 @@ export function ConversationChat({
                 />
                 <div className="min-w-0">
                   <p className="text-sm leading-5 text-error">
-                    {chat.error.message}
+                    {visibleError.message}
                   </p>
-                  {chat.error.kind === "send" && chat.error.content ? (
+                  {visibleError.kind === "send" && visibleError.content ? (
                     <button
                       type="button"
                       onClick={chat.retrySend}
@@ -228,7 +252,7 @@ export function ConversationChat({
                       Try again
                     </button>
                   ) : null}
-                  {chat.error.kind === "interpretation" &&
+                  {visibleError.kind === "interpretation" &&
                   chat.unansweredUserMessage ? (
                     <button
                       type="button"
@@ -267,6 +291,7 @@ export function ConversationChat({
               <div className="flex items-end gap-2 rounded-xl border border-border-strong bg-surface-muted p-1.5 pl-3 transition focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10">
                 <textarea
                   id="conversation-message"
+                  ref={composerRef}
                   value={chat.input}
                   onChange={(event) => chat.changeInput(event.target.value)}
                   onKeyDown={chat.handleKeyDown}
@@ -298,7 +323,7 @@ export function ConversationChat({
           ) : (
             <p className="rounded-xl border border-border bg-surface-muted px-3.5 py-2.5 text-[13px] leading-5 text-muted">
               {chat.status === "completed"
-                ? "This conversation is complete. Start a new AI conversation to record another transaction."
+                ? "This conversation is complete. Your transaction has been recorded. Start a new AI conversation to record another one."
                 : "This conversation was abandoned. Start a new AI conversation to record another transaction."}
             </p>
           )}
@@ -306,7 +331,20 @@ export function ConversationChat({
       </section>
 
       <aside className="self-start lg:sticky lg:top-6">
-        <ConversationDraftSummary draft={chat.draft} />
+        {chat.status === "completed" && chat.transaction ? (
+          <ConversationTransactionSuccess transaction={chat.transaction} />
+        ) : chat.readyDraft ? (
+          <ConversationTransactionReview
+            draft={chat.readyDraft}
+            pending={chat.pending === "confirm"}
+            disabled={chat.pending !== null || chat.confirmingAbandon}
+            error={reviewError}
+            onConfirm={() => void chat.confirmReadyTransaction()}
+            onMakeChanges={focusComposer}
+          />
+        ) : (
+          <ConversationDraftSummary draft={chat.draft} />
+        )}
       </aside>
     </div>
   );

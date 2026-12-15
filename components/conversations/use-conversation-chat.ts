@@ -11,17 +11,23 @@ import {
 import {
   abandonConversation,
   addUserMessage,
+  confirmConversationTransaction,
   getConversation,
   retryConversationInterpretation,
   type AddUserMessageResult,
 } from "@/app/conversations/actions";
-import type { Conversation, ConversationMessage } from "@/db/schema";
+import type {
+  Conversation,
+  ConversationMessage,
+  Transaction,
+} from "@/db/schema";
 import {
+  parseReadyTransactionDraft,
   transactionDraftSchema,
   type TransactionDraft,
 } from "@/libs/transaction-interpretation";
 
-type PendingAction = "send" | "retry" | "abandon" | null;
+type PendingAction = "send" | "retry" | "abandon" | "confirm" | null;
 
 type InterpretationResult = Extract<
   AddUserMessageResult,
@@ -29,7 +35,7 @@ type InterpretationResult = Extract<
 >["interpretation"];
 
 type ChatError = {
-  kind: "send" | "interpretation" | "abandon" | "generic";
+  kind: "send" | "interpretation" | "abandon" | "confirm" | "generic";
   message: string;
   content?: string;
 };
@@ -56,6 +62,7 @@ function toOptimisticMessage(
 export function useConversationChat(
   initialConversation: Conversation,
   initialMessages: ConversationMessage[],
+  initialTransaction: Transaction | null,
 ) {
   const router = useRouter();
   const conversationId = initialConversation.id;
@@ -68,12 +75,16 @@ export function useConversationChat(
   const [draft, setDraft] = useState<TransactionDraft | null>(() =>
     parseDraft(initialConversation.draft),
   );
+  const [transaction, setTransaction] = useState<Transaction | null>(
+    initialTransaction,
+  );
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingAction>(null);
   const [error, setError] = useState<ChatError | null>(null);
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
 
   const active = status === "active";
+  const readyDraft = active ? parseReadyTransactionDraft(draft) : null;
   const lastMessage = messages[messages.length - 1];
   const unansweredUserMessage =
     active && !pending && lastMessage?.role === "user" ? lastMessage : null;
@@ -82,6 +93,7 @@ export function useConversationChat(
     !pending &&
     !confirmingAbandon &&
     input.trim().length > 0;
+  const canConfirm = readyDraft !== null && pending !== "confirm";
 
   async function refreshConversation() {
     const result = await getConversation(conversationId);
@@ -90,6 +102,7 @@ export function useConversationChat(
       setMessages(result.messages);
       setStatus(result.conversation.status);
       setDraft(parseDraft(result.conversation.draft));
+      setTransaction(result.transaction);
       return;
     }
 
@@ -269,6 +282,75 @@ export function useConversationChat(
     }
   }
 
+  async function confirmReadyTransaction() {
+    if (pendingRef.current) {
+      return;
+    }
+
+    if (status !== "active" || !readyDraft) {
+      setError({
+        kind: "confirm",
+        message: "The transaction details are not ready to save yet.",
+      });
+      return;
+    }
+
+    pendingRef.current = "confirm";
+    setPending("confirm");
+    setError(null);
+    setConfirmingAbandon(false);
+
+    try {
+      const result = await confirmConversationTransaction({ conversationId });
+
+      if (result.status === "success") {
+        setStatus(result.conversation.status);
+        setDraft(parseDraft(result.conversation.draft));
+        setTransaction(result.transaction);
+        return;
+      }
+
+      if (result.status === "unauthenticated") {
+        router.push("/api/auth/logout");
+        return;
+      }
+
+      if (result.status === "conflict") {
+        setError({ kind: "confirm", message: result.message });
+        await refreshConversation();
+        return;
+      }
+
+      if (result.status === "forbidden") {
+        setError({
+          kind: "confirm",
+          message: "You no longer have access to this conversation.",
+        });
+        return;
+      }
+
+      if (result.status === "invalid") {
+        setError({
+          kind: "confirm",
+          message:
+            "Some details need to be reviewed before this transaction can be saved.",
+        });
+        return;
+      }
+
+      setError({ kind: "confirm", message: result.message });
+    } catch {
+      setError({
+        kind: "confirm",
+        message:
+          "We couldn't save this transaction. Your details are unchanged. Please try again.",
+      });
+    } finally {
+      pendingRef.current = null;
+      setPending(null);
+    }
+  }
+
   async function confirmAbandon() {
     if (pendingRef.current || status !== "active") {
       return;
@@ -354,7 +436,7 @@ export function useConversationChat(
   function changeInput(value: string) {
     setInput(value);
 
-    if (error?.kind === "send") {
+    if (error?.kind === "send" || error?.kind === "confirm") {
       setError(null);
     }
   }
@@ -373,17 +455,21 @@ export function useConversationChat(
     status,
     active,
     draft,
+    readyDraft,
+    transaction,
     input,
     pending,
     error,
     confirmingAbandon,
     unansweredUserMessage,
     canSend,
+    canConfirm,
     changeInput,
     handleSubmit,
     handleKeyDown,
     retrySend,
     retryInterpretation,
+    confirmReadyTransaction,
     requestAbandon,
     cancelAbandon,
     confirmAbandon,

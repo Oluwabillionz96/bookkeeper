@@ -152,6 +152,25 @@ export type TransactionInterpretation = z.infer<
   typeof transactionInterpretationSchema
 >;
 
+export function parseReadyTransactionDraft(
+  draft: unknown,
+): TransactionDraft | null {
+  const parsed = transactionInterpretationSchema.safeParse({
+    status: "ready",
+    draft,
+    question: null,
+    explanation: null,
+  });
+
+  return parsed.success ? parsed.data.draft : null;
+}
+
+export function parseTransactionDateInput(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
+}
+
 export function nairaToKobo(amount: number) {
   const parsed = transactionAmountNairaSchema.safeParse(amount);
 

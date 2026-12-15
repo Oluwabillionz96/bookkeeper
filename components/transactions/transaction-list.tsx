@@ -9,10 +9,16 @@ import { TransactionListItem } from "./transaction-list-item";
 
 type TransactionListProps = {
   transactions: TransactionHistoryItem[];
+  initialSelectedTransactionId?: string | null;
 };
 
-export function TransactionList({ transactions }: TransactionListProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function TransactionList({
+  transactions,
+  initialSelectedTransactionId = null,
+}: TransactionListProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialSelectedTransactionId,
+  );
 
   const selectedTransaction =
     transactions.find((transaction) => transaction.id === selectedId) ?? null;
