@@ -326,7 +326,7 @@ function buildMessages(input: {
           case "forbidden":
             return "Payment method must be null.";
           default:
-            return "Payment method may be null.";
+            return "Payment method is optional: use cash or bank only when money changed hands now; otherwise set it to null.";
         }
       })();
 
@@ -363,7 +363,6 @@ function buildMessages(input: {
         "- For a needs_clarification interpretation, question must be non-empty and explanation must be null.",
         "- For an unsupported interpretation, explanation must be non-empty and question must be null.",
         "- Keep descriptions concise and do not invent amounts, dates, scenarios, or payment methods. If the user gives numbers that conflict (e.g. unit price and total), point out the mismatch and ask them to confirm the correct amount.",
-        "- For sales_return and purchase_return, use cash or bank only when money changed hands now; otherwise set paymentMethod to null.",
         "",
         "Current draft JSON:",
         JSON.stringify(input.draft ?? null, null, 2),

@@ -22,6 +22,7 @@ type TransactionScenarioConfig = {
 };
 
 type ResolvedTransactionScenarioConfig = TransactionScenarioConfig & {
+  paymentMethodRule: TransactionPaymentMethodRule;
   requiresPaymentMethod: boolean;
 };
 
@@ -96,8 +97,11 @@ export const transactionScenarioOptions = (
 export function getTransactionScenarioConfig(
   scenario: TransactionScenario,
 ): ResolvedTransactionScenarioConfig {
+  const paymentMethodRule = getPaymentMethodRule(scenario);
+
   return {
     ...transactionScenarioConfig[scenario],
-    requiresPaymentMethod: requiresPaymentMethod(scenario),
+    paymentMethodRule,
+    requiresPaymentMethod: paymentMethodRule === "required",
   };
 }

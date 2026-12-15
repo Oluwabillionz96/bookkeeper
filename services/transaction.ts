@@ -21,6 +21,7 @@ import {
 } from "@/libs/errors";
 import {
   forbidsPaymentMethod,
+  getPaymentMethodRule,
   requiresPaymentMethod,
 } from "@/libs/transaction-scenarios";
 
@@ -127,6 +128,72 @@ type JournalPosting = {
   creditCode: string;
 };
 
+type JournalPostingTemplate =
+  | {
+      paymentSide: "debit";
+      creditCode: string;
+      paymentFallbackCode?: string;
+    }
+  | {
+      paymentSide: "credit";
+      debitCode: string;
+      paymentFallbackCode?: string;
+    };
+
+const JOURNAL_POSTING_BY_SCENARIO: Record<
+  TransactionScenario,
+  JournalPostingTemplate
+> = {
+  cash_sale: {
+    paymentSide: "debit",
+    creditCode: ACCOUNT_CODES.salesRevenue,
+  },
+  credit_sale: {
+    paymentSide: "debit",
+    creditCode: ACCOUNT_CODES.salesRevenue,
+    paymentFallbackCode: ACCOUNT_CODES.accountsReceivable,
+  },
+  cash_purchase: {
+    paymentSide: "credit",
+    debitCode: ACCOUNT_CODES.purchases,
+  },
+  credit_purchase: {
+    paymentSide: "credit",
+    debitCode: ACCOUNT_CODES.purchases,
+    paymentFallbackCode: ACCOUNT_CODES.accountsPayable,
+  },
+  business_expense: {
+    paymentSide: "credit",
+    debitCode: ACCOUNT_CODES.businessExpenses,
+  },
+  customer_debt_repayment: {
+    paymentSide: "debit",
+    creditCode: ACCOUNT_CODES.accountsReceivable,
+  },
+  supplier_debt_payment: {
+    paymentSide: "credit",
+    debitCode: ACCOUNT_CODES.accountsPayable,
+  },
+  owner_investment: {
+    paymentSide: "debit",
+    creditCode: ACCOUNT_CODES.ownersCapital,
+  },
+  owner_withdrawal: {
+    paymentSide: "credit",
+    debitCode: ACCOUNT_CODES.ownersDrawings,
+  },
+  sales_return: {
+    paymentSide: "credit",
+    debitCode: ACCOUNT_CODES.salesReturns,
+    paymentFallbackCode: ACCOUNT_CODES.accountsReceivable,
+  },
+  purchase_return: {
+    paymentSide: "debit",
+    creditCode: ACCOUNT_CODES.purchaseReturns,
+    paymentFallbackCode: ACCOUNT_CODES.accountsPayable,
+  },
+} satisfies Record<TransactionScenario, JournalPostingTemplate>;
+
 function getCashOrBankCode(
   paymentMethod: RecordTransactionInput["paymentMethod"],
 ) {
@@ -144,69 +211,40 @@ function getCashOrBankCode(
 }
 
 function getJournalPosting(input: RecordTransactionInput): JournalPosting {
-  switch (input.scenario) {
-    case "cash_sale":
-      return {
-        debitCode: getCashOrBankCode(input.paymentMethod),
-        creditCode: ACCOUNT_CODES.salesRevenue,
-      };
-    case "credit_sale":
-      return {
-        debitCode: ACCOUNT_CODES.accountsReceivable,
-        creditCode: ACCOUNT_CODES.salesRevenue,
-      };
-    case "cash_purchase":
-      return {
-        debitCode: ACCOUNT_CODES.purchases,
-        creditCode: getCashOrBankCode(input.paymentMethod),
-      };
-    case "credit_purchase":
-      return {
-        debitCode: ACCOUNT_CODES.purchases,
-        creditCode: ACCOUNT_CODES.accountsPayable,
-      };
-    case "business_expense":
-      return {
-        debitCode: ACCOUNT_CODES.businessExpenses,
-        creditCode: getCashOrBankCode(input.paymentMethod),
-      };
-    case "customer_debt_repayment":
-      return {
-        debitCode: getCashOrBankCode(input.paymentMethod),
-        creditCode: ACCOUNT_CODES.accountsReceivable,
-      };
-    case "supplier_debt_payment":
-      return {
-        debitCode: ACCOUNT_CODES.accountsPayable,
-        creditCode: getCashOrBankCode(input.paymentMethod),
-      };
-    case "owner_investment":
-      return {
-        debitCode: getCashOrBankCode(input.paymentMethod),
-        creditCode: ACCOUNT_CODES.ownersCapital,
-      };
-    case "owner_withdrawal":
-      return {
-        debitCode: ACCOUNT_CODES.ownersDrawings,
-        creditCode: getCashOrBankCode(input.paymentMethod),
-      };
-    case "sales_return":
-      return {
-        debitCode: ACCOUNT_CODES.salesReturns,
-        creditCode: input.paymentMethod
-          ? getCashOrBankCode(input.paymentMethod)
-          : ACCOUNT_CODES.accountsReceivable,
-      };
-    case "purchase_return":
-      return {
-        debitCode: input.paymentMethod
-          ? getCashOrBankCode(input.paymentMethod)
-          : ACCOUNT_CODES.accountsPayable,
-        creditCode: ACCOUNT_CODES.purchaseReturns,
-      };
-    default:
-      throw new ValidationError("Unsupported transaction scenario");
+  const template = JOURNAL_POSTING_BY_SCENARIO[input.scenario];
+
+  if (!template) {
+    throw new ValidationError("Unsupported transaction scenario");
   }
+
+  const paymentMethodRule = getPaymentMethodRule(input.scenario);
+  let paymentOrFallbackCode: string;
+
+  if (paymentMethodRule === "required") {
+    paymentOrFallbackCode = getCashOrBankCode(input.paymentMethod);
+  } else if (paymentMethodRule === "optional" && input.paymentMethod) {
+    paymentOrFallbackCode = getCashOrBankCode(input.paymentMethod);
+  } else {
+    if (!template.paymentFallbackCode) {
+      throw new ValidationError(
+        `No non-payment account is configured for scenario "${input.scenario}"`,
+      );
+    }
+
+    paymentOrFallbackCode = template.paymentFallbackCode;
+  }
+
+  if (template.paymentSide === "debit") {
+    return {
+      debitCode: paymentOrFallbackCode,
+      creditCode: template.creditCode,
+    };
+  }
+
+  return {
+    debitCode: template.debitCode,
+    creditCode: paymentOrFallbackCode,
+  };
 }
 
 export async function recordTransaction(

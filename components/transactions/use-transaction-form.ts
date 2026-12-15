@@ -105,8 +105,9 @@ export function useTransactionForm(businessId: string) {
   const selectedScenarioConfig = scenario
     ? getTransactionScenarioConfig(scenario)
     : null;
-  const requiresPaymentMethod =
-    selectedScenarioConfig?.requiresPaymentMethod ?? false;
+  const paymentMethodRule = selectedScenarioConfig?.paymentMethodRule ?? "forbidden";
+  const showPaymentMethod = paymentMethodRule !== "forbidden";
+  const requiresPaymentMethod = paymentMethodRule === "required";
   const amountKobo = parseAmountToKobo(amount);
 
   const resetForm = useCallback(() => {
@@ -147,6 +148,7 @@ export function useTransactionForm(businessId: string) {
 
   function changeScenario(value: string) {
     setScenario(value as TransactionScenario | "");
+    setPaymentMethod(null);
     setError(null);
     setFieldErrors((previous) => ({
       ...previous,
@@ -187,7 +189,7 @@ export function useTransactionForm(businessId: string) {
     clearFieldError("transactionDate");
   }
 
-  function changePaymentMethod(value: PaymentMethod) {
+  function changePaymentMethod(value: PaymentMethod | null) {
     setPaymentMethod(value);
     setError(null);
     clearFieldError("paymentMethod");
@@ -229,12 +231,17 @@ export function useTransactionForm(businessId: string) {
       errors.transactionDate = ["Choose a valid transaction date"];
     }
 
-    if (scenarioConfig?.requiresPaymentMethod) {
+    if (scenarioConfig?.paymentMethodRule === "required") {
       if (paymentMethod) {
         paymentMethodValue = paymentMethod;
       } else {
         errors.paymentMethod = ["Choose cash or bank"];
       }
+    } else if (
+      scenarioConfig?.paymentMethodRule === "optional" &&
+      paymentMethod
+    ) {
+      paymentMethodValue = paymentMethod;
     }
 
     if (Object.keys(errors).length > 0) {
@@ -326,6 +333,8 @@ export function useTransactionForm(businessId: string) {
     error,
     fieldErrors,
     scenarioHint: selectedScenarioConfig?.hint ?? null,
+    paymentMethodRule,
+    showPaymentMethod,
     requiresPaymentMethod,
     amountPreview: amountKobo === null ? null : formatNaira(amountKobo),
     changeScenario,

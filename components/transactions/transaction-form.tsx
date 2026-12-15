@@ -136,7 +136,7 @@ export function TransactionForm({ businessId }: TransactionFormProps) {
               : "Enter an amount in naira."}
           </p>
 
-          {form.requiresPaymentMethod ? (
+          {form.showPaymentMethod ? (
             <fieldset
               className="mt-5"
               aria-invalid={Boolean(paymentMethodError)}
@@ -150,6 +150,25 @@ export function TransactionForm({ businessId }: TransactionFormProps) {
                 Payment method
               </legend>
               <div className="mt-2 grid grid-cols-2 gap-2">
+                {!form.requiresPaymentMethod ? (
+                  <label
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition ${
+                      form.paymentMethod === null
+                        ? "border-primary bg-surface-muted text-foreground"
+                        : "border-border bg-surface text-muted hover:text-foreground"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="none"
+                      checked={form.paymentMethod === null}
+                      onChange={() => form.changePaymentMethod(null)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    No payment now
+                  </label>
+                ) : null}
                 {paymentMethods.map((method) => (
                   <label
                     key={method.value}
