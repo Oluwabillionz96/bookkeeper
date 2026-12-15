@@ -28,7 +28,7 @@ export function TextField({
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="block text-sm font-medium text-[#24382F]">
+      <label htmlFor={id} className="block text-sm font-medium text-label">
         {label}
       </label>
       <input

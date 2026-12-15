@@ -48,14 +48,14 @@ export function PasswordField({
             <li
               key={rule.key}
               className={`flex items-center gap-1.5 text-[13px] ${
-                met ? "text-[#1B6A4B]" : "text-[#626F66]"
+                met ? "text-success-text" : "text-subtle"
               }`}
             >
               {met ? (
                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               ) : (
                 <Circle
-                  className="h-3.5 w-3.5 shrink-0 text-[#6F7D74]"
+                  className="h-3.5 w-3.5 shrink-0 text-subtle"
                   aria-hidden="true"
                 />
               )}

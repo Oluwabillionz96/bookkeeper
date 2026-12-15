@@ -1,11 +1,109 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-newsreader);
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--foreground-muted);
+  --color-subtle: var(--foreground-subtle);
+  --color-label: var(--label);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-subtle: var(--panel-subtle);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-eyebrow: var(--eyebrow);
+  --color-error: var(--error);
+  --color-error-surface: var(--error-surface);
+  --color-error-border: var(--error-border);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-positive: var(--positive);
+  --color-placeholder: var(--placeholder);
+  --color-glow: var(--glow);
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #f2f4ed;
+  --surface: #ffffff;
+  --surface-muted: #fafbf7;
+  --foreground: #10231d;
+  --foreground-muted: #5c6b63;
+  --foreground-subtle: #6f7d74;
+  --label: #24382f;
+  --border: #d5dcd1;
+  --border-strong: #c9d2c2;
+  --primary: #0e2b22;
+  --primary-hover: #17453a;
+  --primary-foreground: #f3f8f2;
+  --panel: #0e2b22;
+  --panel-foreground: #f2f7f1;
+  --panel-muted: #a7c1b2;
+  --panel-subtle: #8fac9c;
+  --accent: #c6a15b;
+  --accent-foreground: #0e2b22;
+  --eyebrow: #7a6a45;
+  --error: #b23a2e;
+  --error-surface: #fbefec;
+  --error-border: #e4c4be;
+  --success: #217a57;
+  --success-text: #1b6a4b;
+  --warning: #8a5a12;
+  --positive: #5a6a22;
+  --placeholder: #6f7d74;
+  --glow: #2c6b51;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0b1712;
+  --surface: #12261d;
+  --surface-muted: #0f1e17;
+  --foreground: #e8f1e9;
+  --foreground-muted: #a7c1b2;
+  --foreground-subtle: #8fac9c;
+  --label: #c9d9cf;
+  --border: #2a4035;
+  --border-strong: #355043;
+  --primary: #c6a15b;
+  --primary-hover: #d4b26e;
+  --primary-foreground: #0e2b22;
+  --panel: #08120e;
+  --panel-foreground: #f2f7f1;
+  --panel-muted: #a7c1b2;
+  --panel-subtle: #8fac9c;
+  --accent: #c6a15b;
+  --accent-foreground: #0e2b22;
+  --eyebrow: #c6a15b;
+  --error: #f2a79c;
+  --error-surface: #351a16;
+  --error-border: #6b2a22;
+  --success: #6ecf9e;
+  --success-text: #8be0b3;
+  --warning: #e0b25a;
+  --positive: #b7c97a;
+  --placeholder: #7e9589;
+  --glow: #1f5c45;
 }
 
 body {
-  @apply bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50;
+  background-color: var(--background);
+  color: var(--foreground);
 }

@@ -12,17 +12,17 @@ export function LoginForm() {
 
   return (
     <div className="w-full max-w-md">
-      <h2 className="font-display text-[2rem] leading-tight tracking-[-0.01em] text-[#10231D]">
+      <h2 className="font-display text-[2rem] leading-tight tracking-[-0.01em] text-foreground">
         Welcome back
       </h2>
-      <p className="mt-2 text-[15px] leading-6 text-[#5C6B63]">
+      <p className="mt-2 text-[15px] leading-6 text-muted">
         Sign in to keep your books current.
       </p>
 
       {form.error ? (
         <div
           role="alert"
-          className="mt-6 flex items-start gap-2 rounded-lg border border-[#E4C4BE] bg-[#FBEFEC] px-3.5 py-2.5 text-sm text-[#8E2F24]"
+          className="mt-6 flex items-start gap-2 rounded-lg border border-error-border bg-error-surface px-3.5 py-2.5 text-sm text-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{form.error}</span>
@@ -58,7 +58,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={form.pending}
-          className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0E2B22] px-4 py-3 text-[15px] font-medium text-[#F3F8F2] transition hover:bg-[#17453A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0E2B22]/25 disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-[15px] font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {form.pending ? (
             <>
@@ -74,11 +74,11 @@ export function LoginForm() {
         </button>
       </form>
 
-      <p className="mt-8 text-sm text-[#5C6B63]">
+      <p className="mt-8 text-sm text-muted">
         New to Bookkeeper?{" "}
         <a
           href="/register"
-          className="font-medium text-[#0E2B22] underline underline-offset-4 transition hover:text-[#17453A]"
+          className="font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
         >
           Create an account
         </a>

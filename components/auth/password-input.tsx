@@ -37,7 +37,7 @@ export function PasswordInput({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-[#24382F]">
+      <label htmlFor={id} className="block text-sm font-medium text-label">
         {label}
       </label>
       <div className="relative">
@@ -58,7 +58,7 @@ export function PasswordInput({
           onClick={onToggle}
           aria-label={`${visible ? "Hide" : "Show"} ${noun}`}
           aria-pressed={visible}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-2 text-[#5C6B63] transition hover:bg-[#EEF1E9] hover:text-[#0E2B22] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E2B22]/25"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted transition hover:bg-surface-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
         >
           {visible ? (
             <EyeOff className="h-4 w-4" aria-hidden="true" />
