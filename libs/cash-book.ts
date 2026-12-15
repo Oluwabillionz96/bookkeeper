@@ -45,6 +45,91 @@ export type CashBook = {
   entries: CashBookEntry[];
 };
 
+export type CashBookAccountFilter = CashBookPaymentAccount | "all";
+export type CashBookMoneyFilter = "all" | "received" | "paid";
+
+export type CashBookFilters = {
+  from: string | null;
+  to: string | null;
+  account: CashBookAccountFilter;
+  money: CashBookMoneyFilter;
+};
+
+export type CashBookTotals = {
+  moneyReceived: number;
+  moneyPaid: number;
+};
+
+function parseDateInput(value: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+export function filterCashBookEntries(
+  entries: CashBookEntry[],
+  filters: CashBookFilters,
+) {
+  const from = parseDateInput(filters.from);
+  const to = parseDateInput(filters.to);
+  const endOfToDay = to ? new Date(to.getTime() + 86_400_000 - 1) : null;
+
+  return entries.filter((entry) => {
+    if (
+      filters.account !== "all" &&
+      entry.paymentAccount !== filters.account
+    ) {
+      return false;
+    }
+
+    if (
+      filters.money === "received" &&
+      entry.moneyReceived <= 0
+    ) {
+      return false;
+    }
+
+    if (filters.money === "paid" && entry.moneyPaid <= 0) {
+      return false;
+    }
+
+    const time = entry.transactionDate.getTime();
+
+    if (from && time < from.getTime()) {
+      return false;
+    }
+
+    if (endOfToDay && time > endOfToDay.getTime()) {
+      return false;
+    }
+
+    return true;
+  });
+}
+
+export function getCashBookTotals(entries: CashBookEntry[]): CashBookTotals {
+  return entries.reduce<CashBookTotals>(
+    (totals, entry) => ({
+      moneyReceived: totals.moneyReceived + entry.moneyReceived,
+      moneyPaid: totals.moneyPaid + entry.moneyPaid,
+    }),
+    { moneyReceived: 0, moneyPaid: 0 },
+  );
+}
+
 function getPaymentAccount(accountCode: string): CashBookPaymentAccount | null {
   if (accountCode === CASH_BOOK_ACCOUNT_CODES.cash) {
     return "cash";
