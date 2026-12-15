@@ -1,13 +1,36 @@
 import type { Metadata } from "next";
+import { desc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 
+import { BusinessList } from "@/components/dashboard/business-list";
+import { DashboardEmptyState } from "@/components/dashboard/empty-state";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { db } from "@/db";
+import { businesses } from "@/db/schema";
+import { readSession } from "@/libs/session";
 
 export const metadata: Metadata = {
   title: "Dashboard | Bookkeeper",
   description: "Your Bookkeeper workspace.",
 };
 
-export default function DashboardPage() {
+export const instant = false;
+
+export default async function DashboardPage() {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const userBusinesses = await db
+    .select()
+    .from(businesses)
+    .where(eq(businesses.ownerId, session.userId))
+    .orderBy(desc(businesses.createdAt));
+
+  const hasBusinesses = userBusinesses.length > 0;
+
   return (
     <main className="flex min-h-screen flex-col bg-background px-6 py-8 text-foreground sm:px-10">
       <header className="mx-auto flex w-full max-w-3xl items-center gap-2.5">
@@ -27,19 +50,19 @@ export default function DashboardPage() {
           Dashboard
         </p>
         <h1 className="mt-3 font-display text-[clamp(2.6rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em]">
-          Your workspace is ready.
+          {hasBusinesses ? "Your books have a home." : "Your workspace is ready."}
         </h1>
         <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted">
-          This is where your books will live. Income, expenses, and reports are
-          coming next.
+          {hasBusinesses
+            ? "Everything for your business lives here. Income, expenses, and reports are coming next."
+            : "Start with the business whose books you want to keep. Everything else builds from there."}
         </p>
 
-        <div className="mt-10 max-w-xl rounded-lg border border-dashed border-border-strong bg-surface-muted px-5 py-6">
-          <p className="font-display text-lg">Nothing here yet.</p>
-          <p className="mt-1 text-sm leading-6 text-muted">
-            We are building the tools that keep every number in its place.
-          </p>
-        </div>
+        {hasBusinesses ? (
+          <BusinessList businesses={userBusinesses} />
+        ) : (
+          <DashboardEmptyState />
+        )}
       </section>
     </main>
   );

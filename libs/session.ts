@@ -61,7 +61,7 @@ export async function createSession(userId: string) {
   await writeSessionCookie(token, expiresAt);
 }
 
-export async function getSession() {
+async function loadSession() {
   const token = await readSessionToken();
 
   if (!token) {
@@ -78,7 +78,23 @@ export async function getSession() {
     return null;
   }
 
-  return renewSession(session, token);
+  return { session, token };
+}
+
+export async function readSession() {
+  const result = await loadSession();
+
+  return result?.session ?? null;
+}
+
+export async function getSession() {
+  const result = await loadSession();
+
+  if (!result) {
+    return null;
+  }
+
+  return renewSession(result.session, result.token);
 }
 
 export async function deleteSession() {

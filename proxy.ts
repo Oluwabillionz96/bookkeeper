@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-const protectedPages = ["/dashboard", "/onboarding"];
+const protectedPages = ["/dashboard", "/onboarding", "/businesses"];
 const protectedApiRoutes = ["/api/businesses"];
 
 function matchesRoute(pathname: string, routes: string[]) {

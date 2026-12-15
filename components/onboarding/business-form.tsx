@@ -1,27 +1,47 @@
 "use client";
 
-import { AlertCircle, Check, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 
 import { TextField } from "@/components/auth/text-field";
 
 import { useBusinessForm } from "./use-business-form";
 
-export function BusinessForm() {
+type BusinessFormProps = {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  backHref?: string;
+  showSkip?: boolean;
+};
+
+export function BusinessForm({
+  eyebrow = "Welcome to Bookkeeper",
+  title = "Set up your first business",
+  description = "A business is the home for your books. It keeps income, expenses, and reports together, so every number has a place from day one.",
+  backHref,
+  showSkip = true,
+}: BusinessFormProps) {
   const form = useBusinessForm();
 
   return (
     <div className="w-full max-w-md">
+      {backHref ? (
+        <Link
+          href={backHref}
+          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to dashboard
+        </Link>
+      ) : null}
       <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-eyebrow">
-        Welcome to Bookkeeper
+        {eyebrow}
       </p>
       <h2 className="mt-3 font-display text-[2rem] leading-tight tracking-[-0.01em] text-foreground">
-        Set up your first business
+        {title}
       </h2>
-      <p className="mt-2 text-[15px] leading-6 text-muted">
-        A business is the home for your books. It keeps income, expenses, and
-        reports together, so every number has a place from day one.
-      </p>
+      <p className="mt-2 text-[15px] leading-6 text-muted">{description}</p>
 
       <div className="mt-5 rounded-lg border border-border bg-surface-muted px-4 py-3">
         <ul className="space-y-1.5 text-[13px] leading-5 text-muted">
@@ -89,17 +109,19 @@ export function BusinessForm() {
         </button>
       </form>
 
-      <div className="mt-6 text-center">
-        <Link
-          href="/dashboard"
-          className="text-sm font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
-        >
-          Skip for now
-        </Link>
-        <p className="mt-1 text-xs leading-5 text-subtle">
-          You can add a business later.
-        </p>
-      </div>
+      {showSkip ? (
+        <div className="mt-6 text-center">
+          <Link
+            href="/dashboard"
+            className="text-sm font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
+          >
+            Skip for now
+          </Link>
+          <p className="mt-1 text-xs leading-5 text-subtle">
+            You can add a business later.
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }
