@@ -1,15 +1,13 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { z } from "zod";
 
 import { db } from "@/db";
 import {
   accounts,
-  businesses,
   journalEntries,
   journalEntryLines,
   transactions,
 } from "@/db/schema";
-import { DBError, isAppError, ValidationError } from "@/libs/errors";
+import { DBError, isAppError } from "@/libs/errors";
 import {
   buildSalesBook,
   SALES_BOOK_ACCOUNT_CODES,
@@ -17,39 +15,19 @@ import {
   type SalesBookLineRow,
 } from "@/libs/sales-book";
 
-export const salesBookQuerySchema = z.object({
-  userId: z.string().min(1, { error: "User ID is required" }),
-  businessId: z.string().min(1, { error: "Business ID is required" }),
-});
-
-export type SalesBookQueryInput = z.infer<typeof salesBookQuerySchema>;
+import { getBookBusinessForOwner, type BookQueryInput } from "./book-query";
 
 export async function getSalesBookByOwner(
-  input: SalesBookQueryInput,
+  input: BookQueryInput,
 ): Promise<SalesBook | null> {
-  const parsed = salesBookQuerySchema.safeParse(input);
-
-  if (!parsed.success) {
-    throw new ValidationError(
-      "Invalid sales book query",
-      z.flattenError(parsed.error).fieldErrors,
-    );
-  }
-
-  const { userId, businessId } = parsed.data;
-
   try {
-    const [business] = await db
-      .select({ id: businesses.id, name: businesses.name })
-      .from(businesses)
-      .where(
-        and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
-      )
-      .limit(1);
+    const owned = await getBookBusinessForOwner(input);
 
-    if (!business) {
+    if (!owned) {
       return null;
     }
+
+    const { business, businessId } = owned;
 
     const rows: SalesBookLineRow[] = await db
       .select({

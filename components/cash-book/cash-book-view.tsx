@@ -1,8 +1,10 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-
 import { getBusinessTransactions, getCashBook } from "@/app/businesses/actions";
 import { fieldClass } from "@/components/auth/field-styles";
+import { BookBackLink } from "@/components/books/book-back-link";
+import { BookDateFilterFields } from "@/components/books/book-date-filter-fields";
+import { BookEmptyState } from "@/components/books/book-empty-state";
+import { BookFilterActions } from "@/components/books/book-filter-actions";
+import { BookSectionHeader } from "@/components/books/book-section-header";
 import { SummaryCard } from "@/components/books/summary-card";
 import {
   filterCashBookEntries,
@@ -43,16 +45,13 @@ export async function CashBookView({
     filteredEntries.some(
       (entry) => entry.transactionId === selectedTransactionId,
     );
+  const entryCount = hasActiveFilters
+    ? `${filteredEntries.length} of ${cashBook.entries.length}`
+    : `${cashBook.entries.length}`;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-10 sm:py-14">
-      <Link
-        href={`/businesses/${businessId}`}
-        className="inline-flex w-fit items-center gap-1.5 rounded-md text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to dashboard
-      </Link>
+      <BookBackLink businessId={businessId} />
 
       <section className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -63,7 +62,8 @@ export async function CashBookView({
             Cash book
           </h1>
           <p className="mt-3 max-w-xl text-[15px] leading-6 text-muted">
-            Money received, money paid, and the running balance for {cashBook.business.name}.
+            Money received, money paid, and the running balance for{" "}
+            {cashBook.business.name}.
           </p>
         </div>
       </section>
@@ -73,36 +73,7 @@ export async function CashBookView({
         action={`/businesses/${businessId}/cash-book`}
         className="mt-8 grid gap-4 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5"
       >
-        <div>
-          <label
-            htmlFor="cash-book-from"
-            className="block text-xs font-medium uppercase tracking-[0.12em] text-subtle"
-          >
-            From
-          </label>
-          <input
-            id="cash-book-from"
-            name="from"
-            type="date"
-            defaultValue={filters.from ?? ""}
-            className={`${fieldClass(false)} mt-1.5`}
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="cash-book-to"
-            className="block text-xs font-medium uppercase tracking-[0.12em] text-subtle"
-          >
-            To
-          </label>
-          <input
-            id="cash-book-to"
-            name="to"
-            type="date"
-            defaultValue={filters.to ?? ""}
-            className={`${fieldClass(false)} mt-1.5`}
-          />
-        </div>
+        <BookDateFilterFields idPrefix="cash-book" filters={filters} />
         <div>
           <label
             htmlFor="cash-book-account"
@@ -139,34 +110,18 @@ export async function CashBookView({
             <option value="paid">Money paid</option>
           </select>
         </div>
-        <div className="flex items-end gap-2">
-          <button
-            type="submit"
-            className="inline-flex h-[46px] w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
-          >
-            Apply filters
-          </button>
-          {hasActiveFilters ? (
-            <Link
-              href={clearHref}
-              className="inline-flex h-[46px] shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
-            >
-              Clear
-            </Link>
-          ) : null}
-        </div>
+        <BookFilterActions
+          clearHref={clearHref}
+          hasActiveFilters={hasActiveFilters}
+        />
       </form>
 
       <section aria-labelledby="cash-book-summary-heading" className="mt-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="cash-book-summary-heading"
-            className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]"
-          >
-            Summary
-          </h2>
-          <p className="text-sm text-muted">Selected period: {periodLabel}</p>
-        </div>
+        <BookSectionHeader
+          headingId="cash-book-summary-heading"
+          title="Summary"
+          meta={`Selected period: ${periodLabel}`}
+        />
         <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SummaryCard
             label="Cash balance"
@@ -194,46 +149,23 @@ export async function CashBookView({
       </section>
 
       <section aria-labelledby="cash-book-transactions-heading" className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="cash-book-transactions-heading"
-            className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]"
-          >
-            Transactions
-          </h2>
-          <p className="text-sm text-muted">
-            {hasActiveFilters
-              ? `${filteredEntries.length} of ${cashBook.entries.length}`
-              : `${cashBook.entries.length}`}{" "}
-            {cashBook.entries.length === 1 ? "transaction" : "transactions"}
-          </p>
-        </div>
+        <BookSectionHeader
+          headingId="cash-book-transactions-heading"
+          title="Transactions"
+          meta={`${entryCount} ${cashBook.entries.length === 1 ? "transaction" : "transactions"}`}
+        />
 
         {cashBook.entries.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-muted px-6 py-10">
-            <h3 className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]">
-              No cash or bank activity yet
-            </h3>
-            <p className="mt-2 max-w-md text-sm leading-6 text-muted">
-              Record a transaction paid with cash or bank to start building your
-              cash book.
-            </p>
-          </div>
+          <BookEmptyState
+            title="No cash or bank activity yet"
+            message="Record a transaction paid with cash or bank to start building your cash book."
+          />
         ) : filteredEntries.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border-strong bg-surface-muted px-6 py-10">
-            <h3 className="font-display text-[1.35rem] leading-tight tracking-[-0.01em]">
-              No matching transactions
-            </h3>
-            <p className="mt-2 max-w-md text-sm leading-6 text-muted">
-              Try another date range, account, or money option.
-            </p>
-            <Link
-              href={clearHref}
-              className="mt-4 inline-flex items-center justify-center rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
-            >
-              Clear filters
-            </Link>
-          </div>
+          <BookEmptyState
+            title="No matching transactions"
+            message="Try another date range, account, or money option."
+            clearHref={clearHref}
+          />
         ) : (
           <CashBookTable
             entries={filteredEntries}
