@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { getPasswordIssue } from "@/libs/password";
+
 export const registerSchema = z.object({
   name: z
     .string({ error: "Name is required" })
@@ -12,12 +14,13 @@ export const registerSchema = z.object({
   ),
   password: z
     .string({ error: "Password is required" })
-    .min(8, { error: "Password must be at least 8 characters" })
-    .max(128, { error: "Password must be at most 128 characters" })
-    .regex(/[a-z]/, { error: "Password must include a lowercase letter" })
-    .regex(/[A-Z]/, { error: "Password must include an uppercase letter" })
-    .regex(/[0-9]/, { error: "Password must include a number" })
-    .regex(/[^A-Za-z0-9]/, { error: "Password must include a symbol" }),
+    .superRefine((value, ctx) => {
+      const issue = getPasswordIssue(value);
+
+      if (issue) {
+        ctx.addIssue({ code: "custom", message: issue });
+      }
+    }),
 });
 
 export const loginSchema = z.object({
