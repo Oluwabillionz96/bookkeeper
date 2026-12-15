@@ -1,7 +1,7 @@
 "use server";
 
 import { cacheLife, cacheTag, updateTag } from "next/cache";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -12,6 +12,7 @@ import {
   journalEntries,
   journalEntryLines,
   transactions,
+  type Account,
   type Transaction,
 } from "@/db/schema";
 import { initializeBusinessAccounts } from "@/libs/accounts";
@@ -47,11 +48,33 @@ export type BusinessDashboard = {
   bankBalance: number;
   totalSales: number;
   totalExpenses: number;
-  recentTransactions: Pick<
-    Transaction,
-    "id" | "description" | "amount" | "type" | "transactionDate"
-  >[];
+  recentTransactions: TransactionHistoryItem[];
   hasMoreTransactions: boolean;
+};
+
+export type TransactionHistoryLine = {
+  id: string;
+  debit: number;
+  credit: number;
+  accountCode: string;
+  accountName: string;
+  accountType: Account["type"];
+};
+
+export type TransactionHistoryItem = Pick<
+  Transaction,
+  "id" | "description" | "amount" | "type" | "transactionDate"
+> & {
+  paymentMethod: "cash" | "bank" | null;
+  journalLines: TransactionHistoryLine[];
+};
+
+export type BusinessTransactions = {
+  business: {
+    id: string;
+    name: string;
+  };
+  transactions: TransactionHistoryItem[];
 };
 
 export async function getBusinessDashboard(
@@ -73,6 +96,27 @@ export async function getBusinessDashboard(
   }
 
   return dashboard;
+}
+
+export async function getBusinessTransactions(
+  businessId: string,
+): Promise<BusinessTransactions> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const history = await getBusinessTransactionsByOwner(
+    session.userId,
+    businessId,
+  );
+
+  if (!history) {
+    notFound();
+  }
+
+  return history;
 }
 
 export async function createBusiness(input: {
@@ -144,7 +188,7 @@ async function getBusinessDashboardByOwner(
     return null;
   }
 
-  const [accountTotals, recentTransactions, transactionCounts] =
+  const [accountTotals, recentTransactionRows, transactionCounts] =
     await Promise.all([
       db
         .select({
@@ -195,6 +239,15 @@ async function getBusinessDashboardByOwner(
         .where(eq(transactions.businessId, businessId)),
     ]);
 
+  const linesByTransaction = await getJournalLinesByTransaction(
+    businessId,
+    recentTransactionRows.map((transaction) => transaction.id),
+  );
+  const recentTransactions = toTransactionHistoryItems(
+    recentTransactionRows,
+    linesByTransaction,
+  );
+
   const transactionCount = transactionCounts[0]?.count ?? 0;
 
   let cashBalance = 0;
@@ -229,4 +282,142 @@ async function getBusinessDashboardByOwner(
     recentTransactions,
     hasMoreTransactions: transactionCount > RECENT_TRANSACTIONS_LIMIT,
   };
+}
+
+async function getBusinessTransactionsByOwner(
+  userId: string,
+  businessId: string,
+): Promise<BusinessTransactions | null> {
+  "use cache";
+  cacheTag(`business-transactions:${businessId}`);
+  cacheLife("minutes");
+
+  const [business] = await db
+    .select({ id: businesses.id, name: businesses.name })
+    .from(businesses)
+    .where(
+      and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
+    )
+    .limit(1);
+
+  if (!business) {
+    return null;
+  }
+
+  const transactionRows = await db
+    .select({
+      id: transactions.id,
+      description: transactions.description,
+      amount: transactions.amount,
+      type: transactions.type,
+      transactionDate: transactions.transactionDate,
+    })
+    .from(transactions)
+    .where(eq(transactions.businessId, businessId))
+    .orderBy(
+      desc(transactions.transactionDate),
+      desc(transactions.createdAt),
+    );
+
+  if (transactionRows.length === 0) {
+    return { business, transactions: [] };
+  }
+
+  const linesByTransaction = await getJournalLinesByTransaction(businessId);
+
+  return {
+    business,
+    transactions: toTransactionHistoryItems(
+      transactionRows,
+      linesByTransaction,
+    ),
+  };
+}
+
+type TransactionSummary = Pick<
+  Transaction,
+  "id" | "description" | "amount" | "type" | "transactionDate"
+>;
+
+async function getJournalLinesByTransaction(
+  businessId: string,
+  transactionIds?: string[],
+) {
+  if (transactionIds?.length === 0) {
+    return new Map<string, TransactionHistoryLine[]>();
+  }
+
+  const lineRows = await db
+    .select({
+      transactionId: journalEntries.transactionId,
+      lineId: journalEntryLines.id,
+      debit: journalEntryLines.debit,
+      credit: journalEntryLines.credit,
+      accountCode: accounts.code,
+      accountName: accounts.name,
+      accountType: accounts.type,
+    })
+    .from(journalEntries)
+    .innerJoin(
+      journalEntryLines,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(accounts, eq(accounts.id, journalEntryLines.accountId))
+    .where(
+      transactionIds
+        ? and(
+            eq(journalEntries.businessId, businessId),
+            inArray(journalEntries.transactionId, transactionIds),
+            eq(accounts.businessId, businessId),
+          )
+        : and(
+            eq(journalEntries.businessId, businessId),
+            eq(accounts.businessId, businessId),
+          ),
+    )
+    .orderBy(desc(journalEntryLines.debit), journalEntryLines.id);
+
+  const linesByTransaction = new Map<string, TransactionHistoryLine[]>();
+
+  for (const line of lineRows) {
+    const lines = linesByTransaction.get(line.transactionId) ?? [];
+
+    lines.push({
+      id: line.lineId,
+      debit: line.debit,
+      credit: line.credit,
+      accountCode: line.accountCode,
+      accountName: line.accountName,
+      accountType: line.accountType,
+    });
+    linesByTransaction.set(line.transactionId, lines);
+  }
+
+  return linesByTransaction;
+}
+
+function toTransactionHistoryItems(
+  transactionRows: TransactionSummary[],
+  linesByTransaction: Map<string, TransactionHistoryLine[]>,
+): TransactionHistoryItem[] {
+  return transactionRows.map((transaction) => {
+    const journalLines = linesByTransaction.get(transaction.id) ?? [];
+    let paymentMethod: TransactionHistoryItem["paymentMethod"] = null;
+
+    if (
+      journalLines.some((line) => line.accountCode === ACCOUNT_CODES.cash)
+    ) {
+      paymentMethod = "cash";
+    } else if (
+      journalLines.some((line) => line.accountCode === ACCOUNT_CODES.bank)
+    ) {
+      paymentMethod = "bank";
+    }
+
+    return {
+      ...transaction,
+      paymentMethod,
+      journalLines,
+    };
+  });
 }

@@ -57,6 +57,7 @@ export async function recordTransaction(
     const { transaction } = await recordTransactionService(parsed.data);
 
     updateTag(`business-dashboard:${parsed.data.businessId}`);
+    updateTag(`business-transactions:${parsed.data.businessId}`);
 
     return { status: "success", transaction };
   } catch (error) {
