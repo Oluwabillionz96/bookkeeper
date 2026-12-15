@@ -1,16 +1,28 @@
 import { z } from "zod";
 
 import { getPasswordIssue } from "@/libs/password";
+import { getEmailIssue, getNameIssue } from "@/libs/validation";
 
 export const registerSchema = z.object({
-  name: z
-    .string({ error: "Name is required" })
-    .trim()
-    .min(1, { error: "Name is required" })
-    .max(100, { error: "Name must be at most 100 characters" }),
+  name: z.preprocess(
+    (value) => (typeof value === "string" ? value.trim() : value),
+    z.string({ error: "Name is required" }).superRefine((value, ctx) => {
+      const issue = getNameIssue(value);
+
+      if (issue) {
+        ctx.addIssue({ code: "custom", message: issue });
+      }
+    }),
+  ),
   email: z.preprocess(
     (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
-    z.email({ error: "Enter a valid email address" }),
+    z.string({ error: "Email is required" }).superRefine((value, ctx) => {
+      const issue = getEmailIssue(value);
+
+      if (issue) {
+        ctx.addIssue({ code: "custom", message: issue });
+      }
+    }),
   ),
   password: z
     .string({ error: "Password is required" })

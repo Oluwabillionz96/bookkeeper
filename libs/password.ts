@@ -49,3 +49,19 @@ export function getPasswordIssue(value: string): string | null {
 
   return passwordRules.find((rule) => !rule.test(value))?.message ?? null;
 }
+
+export function getPasswordStrength(value: string) {
+  const metCount = passwordRules.filter((rule) => rule.test(value)).length;
+  const score =
+    value.length === 0
+      ? 0
+      : metCount <= 2
+        ? 1
+        : metCount === 3
+          ? 2
+          : metCount === 4
+            ? 3
+            : 4;
+
+  return { metCount, score };
+}
