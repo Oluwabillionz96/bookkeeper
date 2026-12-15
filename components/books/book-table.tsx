@@ -113,8 +113,12 @@ export function BookTable({
                     {renderRow(
                       keys[virtualRow.index],
                       setSelectedId,
-                      (element) => {
+                                            (element) => {
                         if (element) {
+                          element.setAttribute(
+                            "data-index",
+                            String(virtualRow.index),
+                          );
                           rowVirtualizer.measureElement(element);
                         }
                       },

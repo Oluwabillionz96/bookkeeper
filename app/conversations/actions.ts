@@ -512,6 +512,9 @@ export async function confirmConversationTransaction(
       revalidateTag(`general-journal:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(`general-ledger:${result.conversation.businessId}`, {
+        expire: 0,
+      });
     }
 
     return result;

@@ -18,6 +18,7 @@ import {
 import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
 import { type GeneralJournal } from "@/libs/general-journal";
+import { type GeneralLedger } from "@/libs/general-ledger";
 import { type PurchasesBook } from "@/libs/purchases-book";
 import { type PurchasesReturnsBook } from "@/libs/purchases-returns-book";
 import { type SalesReturnsBook } from "@/libs/sales-returns-book";
@@ -27,6 +28,7 @@ import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 import { getCashBookByOwner } from "@/services/cash-book";
 import { getGeneralJournalByOwner } from "@/services/general-journal";
+import { getGeneralLedgerByOwner } from "@/services/general-ledger";
 import { getPurchasesBookByOwner } from "@/services/purchases-book";
 import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-book";
 import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
@@ -247,6 +249,27 @@ export async function getGeneralJournal(
   return generalJournal;
 }
 
+export async function getGeneralLedger(
+  businessId: string,
+): Promise<GeneralLedger> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const generalLedger = await getGeneralLedgerByOwnerCached(
+    session.userId,
+    businessId,
+  );
+
+  if (!generalLedger) {
+    notFound();
+  }
+
+  return generalLedger;
+}
+
 export async function createBusiness(input: {
   name: string;
 }): Promise<CreateBusinessResult> {
@@ -360,6 +383,17 @@ async function getGeneralJournalByOwnerCached(
   cacheLife("minutes");
 
   return getGeneralJournalByOwner({ userId, businessId });
+}
+
+async function getGeneralLedgerByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<GeneralLedger | null> {
+  "use cache";
+  cacheTag(`general-ledger:${businessId}`);
+  cacheLife("minutes");
+
+  return getGeneralLedgerByOwner({ userId, businessId });
 }
 
 async function getBusinessDashboardByOwner(

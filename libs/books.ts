@@ -5,6 +5,7 @@ import {
   ShoppingBag,
   Undo2,
   Wallet,
+  NotebookText,
   type LucideIcon,
 } from "lucide-react";
 
@@ -14,7 +15,8 @@ export type BookId =
   | "sales-returns-book"
   | "purchases-book"
   | "purchases-returns-book"
-  | "general-journal";
+  | "general-journal"
+  | "general-ledger";
 
 export type BookDefinition = {
   id: BookId;
@@ -71,6 +73,14 @@ export const BOOKS: BookDefinition[] = [
       "Every recorded transaction shown as grouped debit and credit lines.",
     group: "Accounting",
     icon: BookOpenText,
+  },
+  {
+    id: "general-ledger",
+    name: "General ledger",
+    description:
+      "Every account with its entries in date order and a running balance.",
+    group: "Accounting",
+    icon: NotebookText,
   },
 ];
 
