@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { BookDescriptionButton, BookTable } from "@/components/books/book-table";
+import { SupplierCell } from "@/components/books/supplier-cell";
 import { formatDate, formatNaira } from "@/libs/format";
 import type { PurchasesReturnsBookEntry } from "@/libs/purchases-returns-book";
 
@@ -29,13 +30,23 @@ export function PurchasesReturnsBookTable({
     [entries],
   );
   const rowKeys = useMemo(() => entries.map((entry) => entry.id), [entries]);
+  const supplierNameByTransactionId = useMemo(
+    () =>
+      new Map(
+        transactions.map((transaction) => [
+          transaction.id,
+          transaction.supplierName,
+        ]),
+      ),
+    [transactions],
+  );
 
   return (
     <BookTable
       transactions={transactions}
       initialSelectedTransactionId={initialSelectedTransactionId}
-      caption="Purchase return transactions with return type and amount"
-      columnCount={4}
+      caption="Purchase return transactions with supplier, return type, and amount"
+      columnCount={5}
       rowKeys={rowKeys}
       estimateSize={57}
       renderRow={(rowKey, openDetails, ref) => {
@@ -55,6 +66,11 @@ export function PurchasesReturnsBookTable({
                 onOpen={() => openDetails(entry.transactionId)}
               />
             </td>
+            <SupplierCell
+              supplierName={supplierNameByTransactionId.get(
+                entry.transactionId,
+              )}
+            />
             <td className="whitespace-nowrap px-4 py-4 text-right font-medium tabular-nums">
               {formatNaira(entry.amount)}
             </td>
@@ -70,6 +86,7 @@ export function PurchasesReturnsBookTable({
         <tr>
           <th scope="col" className="px-4 py-3 font-medium">Date</th>
           <th scope="col" className="px-4 py-3 font-medium">Description</th>
+          <th scope="col" className="px-4 py-3 font-medium">Supplier</th>
           <th scope="col" className="px-4 py-3 text-right font-medium">Return amount</th>
           <th scope="col" className="px-4 py-3 font-medium">Return type</th>
         </tr>

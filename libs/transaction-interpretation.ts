@@ -4,6 +4,7 @@ import {
   forbidsPaymentMethod,
   requiresCustomerAttribution,
   requiresPaymentMethod,
+  requiresSupplierAttribution,
   transactionScenarioConfig,
 } from "@/libs/transaction-scenarios";
 import type { TransactionScenario } from "@/services/transaction";
@@ -64,6 +65,11 @@ export const transactionDraftSchema = z
       .string()
       .trim()
       .min(1, { error: "Customer name cannot be empty" })
+      .nullable(),
+    supplierName: z
+      .string()
+      .trim()
+      .min(1, { error: "Supplier name cannot be empty" })
       .nullable(),
     transactionDate: transactionDateSchema.nullable(),
   })
@@ -159,12 +165,39 @@ export type TransactionInterpretation = z.infer<
   typeof transactionInterpretationSchema
 >;
 
+export function normalizeTransactionDraft(
+  draft: Record<string, unknown> | null,
+): Record<string, unknown> | null;
+export function normalizeTransactionDraft(draft: unknown): unknown;
+export function normalizeTransactionDraft(draft: unknown): unknown {
+  if (
+    draft === null ||
+    typeof draft !== "object" ||
+    Array.isArray(draft) ||
+    "supplierName" in draft
+  ) {
+    return draft;
+  }
+
+  return { ...draft, supplierName: null };
+}
+
+export function parseStoredTransactionDraft(
+  draft: unknown,
+): TransactionDraft | null {
+  const parsed = transactionDraftSchema.safeParse(
+    normalizeTransactionDraft(draft),
+  );
+
+  return parsed.success ? parsed.data : null;
+}
+
 export function parseReadyTransactionDraft(
   draft: unknown,
 ): TransactionDraft | null {
   const parsed = transactionInterpretationSchema.safeParse({
     status: "ready",
-    draft,
+    draft: normalizeTransactionDraft(draft),
     question: null,
     explanation: null,
   });
@@ -254,6 +287,17 @@ function getDraftIssues(draft: TransactionDraft) {
     issues.push({
       field: "customerName",
       message: "Customer name is required for this transaction",
+    });
+  }
+
+  if (
+    draft.scenario !== null &&
+    requiresSupplierAttribution(draft.scenario, draft.paymentMethod) &&
+    draft.supplierName === null
+  ) {
+    issues.push({
+      field: "supplierName",
+      message: "Supplier name is required for this transaction",
     });
   }
 

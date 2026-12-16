@@ -11,6 +11,7 @@ import {
 import {
   getTransactionScenarioConfig,
   requiresCustomerAttribution,
+  requiresSupplierAttribution,
 } from "@/libs/transaction-scenarios";
 
 type ConversationTransactionReviewProps = {
@@ -36,6 +37,9 @@ export function ConversationTransactionReview({
   const showCustomer =
     requiresCustomerAttribution(draft.scenario!, draft.paymentMethod) ||
     draft.customerName !== null;
+  const showSupplier =
+    requiresSupplierAttribution(draft.scenario!, draft.paymentMethod) ||
+    draft.supplierName !== null;
 
   return (
     <section
@@ -83,6 +87,14 @@ export function ConversationTransactionReview({
               <dt className="shrink-0 text-[12px] text-muted">Customer</dt>
               <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
                 {draft.customerName ?? "Not provided"}
+              </dd>
+            </div>
+          ) : null}
+          {showSupplier ? (
+            <div className="flex items-baseline justify-between gap-3 py-2.5">
+              <dt className="shrink-0 text-[12px] text-muted">Supplier</dt>
+              <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
+                {draft.supplierName ?? "Not provided"}
               </dd>
             </div>
           ) : null}

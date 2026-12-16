@@ -8,6 +8,7 @@ import {
   customers,
   journalEntries,
   journalEntryLines,
+  suppliers,
   transactions,
   type Transaction,
 } from "@/db/schema";
@@ -26,6 +27,7 @@ import {
   getPaymentMethodRule,
   requiresCustomerAttribution,
   requiresPaymentMethod,
+  requiresSupplierAttribution,
 } from "@/libs/transaction-scenarios";
 
 const transactionScenarios = [
@@ -51,6 +53,7 @@ export type RecordTransactionInput = Pick<
   scenario: TransactionScenario;
   paymentMethod?: "cash" | "bank";
   customerId?: string;
+  supplierId?: string;
 };
 
 export const ACCOUNT_CODES = {
@@ -103,6 +106,11 @@ export const recordTransactionSchema = z
       .trim()
       .min(1, { error: "Customer ID cannot be empty" })
       .optional(),
+    supplierId: z
+      .string()
+      .trim()
+      .min(1, { error: "Supplier ID cannot be empty" })
+      .optional(),
   })
   .superRefine((value, ctx) => {
     if (
@@ -135,6 +143,17 @@ export const recordTransactionSchema = z
         code: "custom",
         path: ["customerId"],
         message: "A customer is required for this transaction",
+      });
+    }
+
+    if (
+      requiresSupplierAttribution(value.scenario, value.paymentMethod) &&
+      value.supplierId === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["supplierId"],
+        message: "A supplier is required for this transaction",
       });
     }
   });
@@ -177,6 +196,42 @@ async function getCustomerOutstandingBalance(
     );
 
   return (row?.debit ?? 0) - (row?.credit ?? 0);
+}
+
+async function getSupplierOutstandingBalance(
+  tx: TransactionDb,
+  businessId: string,
+  supplierId: string,
+) {
+  const [row] = await tx
+    .select({
+      debit:
+        sql<number>`coalesce(sum(${journalEntryLines.debit}), 0)`.mapWith(
+          Number,
+        ),
+      credit:
+        sql<number>`coalesce(sum(${journalEntryLines.credit}), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(journalEntryLines)
+    .innerJoin(
+      journalEntries,
+      eq(journalEntryLines.journalEntryId, journalEntries.id),
+    )
+    .innerJoin(transactions, eq(journalEntries.transactionId, transactions.id))
+    .innerJoin(accounts, eq(journalEntryLines.accountId, accounts.id))
+    .where(
+      and(
+        eq(journalEntries.businessId, businessId),
+        eq(transactions.businessId, businessId),
+        eq(accounts.businessId, businessId),
+        eq(transactions.supplierId, supplierId),
+        eq(accounts.code, ACCOUNT_CODES.accountsPayable),
+      ),
+    );
+
+  return (row?.credit ?? 0) - (row?.debit ?? 0);
 }
 
 type JournalPosting = {
@@ -424,11 +479,50 @@ export async function recordTransactionWithinTransaction(
     }
   }
 
+  if (data.supplierId) {
+    const [supplier] = await tx
+      .select({ id: suppliers.id })
+      .from(suppliers)
+      .where(
+        and(
+          eq(suppliers.id, data.supplierId),
+          eq(suppliers.businessId, data.businessId),
+        ),
+      )
+      .limit(1);
+
+    if (!supplier) {
+      throw new ValidationError("Supplier not found for this business", {
+        supplierId: ["Select a supplier that belongs to this business"],
+      });
+    }
+
+    if (data.scenario === "supplier_debt_payment") {
+      const outstandingBalance = await getSupplierOutstandingBalance(
+        tx,
+        data.businessId,
+        data.supplierId,
+      );
+
+      if (data.amount > outstandingBalance) {
+        const message =
+          outstandingBalance <= 0
+            ? "This supplier has no outstanding balance to pay."
+            : `Payment (${formatNaira(data.amount)}) exceeds this supplier's outstanding balance (${formatNaira(outstandingBalance)}).`;
+
+        throw new ValidationError(message, {
+          amount: [message],
+        });
+      }
+    }
+  }
+
   const [transaction] = await tx
     .insert(transactions)
     .values({
       businessId: data.businessId,
       customerId: data.customerId ?? null,
+      supplierId: data.supplierId ?? null,
       description: data.description,
       amount: data.amount,
       type: TRANSACTION_TYPE_BY_SCENARIO[data.scenario],

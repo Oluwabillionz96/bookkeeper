@@ -25,15 +25,20 @@ import {
 import { getSession, readSession } from "@/libs/session";
 import {
   nairaToKobo,
+  normalizeTransactionDraft,
   parseTransactionDateInput,
   transactionInterpretationSchema,
 } from "@/libs/transaction-interpretation";
-import { requiresCustomerAttribution } from "@/libs/transaction-scenarios";
+import {
+  requiresCustomerAttribution,
+  requiresSupplierAttribution,
+} from "@/libs/transaction-scenarios";
 import {
   interpretConversationMessage,
   type InterpretConversationMessageResult,
 } from "@/services/conversation-interpretation";
 import { resolveOrCreateCustomerByNameWithinTransaction } from "@/services/customers";
+import { resolveOrCreateSupplierByNameWithinTransaction } from "@/services/suppliers";
 import {
   recordTransactionWithinTransaction,
   type RecordTransactionInput,
@@ -424,7 +429,7 @@ export async function confirmConversationTransaction(
 
       const interpretation = transactionInterpretationSchema.safeParse({
         status: "ready",
-        draft: conversation.draft,
+        draft: normalizeTransactionDraft(conversation.draft),
         question: null,
         explanation: null,
       });
@@ -448,6 +453,7 @@ export async function confirmConversationTransaction(
 
       const draft = interpretation.data.draft;
       let customerId: string | undefined;
+      let supplierId: string | undefined;
 
       if (
         requiresCustomerAttribution(draft.scenario!, draft.paymentMethod)
@@ -462,6 +468,19 @@ export async function confirmConversationTransaction(
         customerId = customer.id;
       }
 
+      if (
+        requiresSupplierAttribution(draft.scenario!, draft.paymentMethod)
+      ) {
+        const supplier = await resolveOrCreateSupplierByNameWithinTransaction(
+          {
+            businessId: conversation.businessId,
+            name: draft.supplierName!,
+          },
+          tx,
+        );
+        supplierId = supplier.id;
+      }
+
       const transactionInput: RecordTransactionInput = {
         businessId: conversation.businessId,
         description: draft.description!,
@@ -472,6 +491,7 @@ export async function confirmConversationTransaction(
           ? { paymentMethod: draft.paymentMethod }
           : {}),
         ...(customerId ? { customerId } : {}),
+        ...(supplierId ? { supplierId } : {}),
       };
 
       const { transaction } = await recordTransactionWithinTransaction(
@@ -547,7 +567,13 @@ export async function confirmConversationTransaction(
       revalidateTag(`debtors:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(`creditors:${result.conversation.businessId}`, {
+        expire: 0,
+      });
       revalidateTag(`customers:${result.conversation.businessId}`, {
+        expire: 0,
+      });
+      revalidateTag(`suppliers:${result.conversation.businessId}`, {
         expire: 0,
       });
     }

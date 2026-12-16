@@ -3,6 +3,7 @@ import {
   Receipt,
   RotateCcw,
   ShoppingBag,
+  Truck,
   Undo2,
   Users,
   Wallet,
@@ -17,6 +18,7 @@ export type BookId =
   | "debtors-book"
   | "purchases-book"
   | "purchases-returns-book"
+  | "creditors-book"
   | "general-journal"
   | "general-ledger";
 
@@ -75,6 +77,14 @@ export const BOOKS: BookDefinition[] = [
       "Every purchase return, split into cash refunds, bank refunds, and supplier credits.",
     group: "Purchases",
     icon: Undo2,
+  },
+  {
+    id: "creditors-book",
+    name: "Creditors book",
+    description:
+      "Suppliers you owe money to, with credit purchases, payments, returns, and balances.",
+    group: "Purchases",
+    icon: Truck,
   },
   {
     id: "general-journal",

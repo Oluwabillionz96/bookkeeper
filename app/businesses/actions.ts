@@ -12,13 +12,16 @@ import {
   customers,
   journalEntries,
   journalEntryLines,
+  suppliers,
   transactions,
   type Account,
   type Customer,
+  type Supplier,
   type Transaction,
 } from "@/db/schema";
 import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
+import { type CreditorsBook } from "@/libs/creditors";
 import { type DebtorsBook } from "@/libs/debtors";
 import { type GeneralJournal } from "@/libs/general-journal";
 import { type GeneralLedger } from "@/libs/general-ledger";
@@ -30,6 +33,7 @@ import { logError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
 import { getCashBookByOwner } from "@/services/cash-book";
+import { getCreditorsByOwner } from "@/services/creditors";
 import { getCustomersByOwner } from "@/services/customers";
 import { getDebtorsByOwner } from "@/services/debtors";
 import { getGeneralJournalByOwner } from "@/services/general-journal";
@@ -38,6 +42,7 @@ import { getPurchasesBookByOwner } from "@/services/purchases-book";
 import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-book";
 import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
 import { getSalesBookByOwner } from "@/services/sales-book";
+import { getSuppliersByOwner } from "@/services/suppliers";
 import { ACCOUNT_CODES } from "@/services/transaction";
 
 const RECENT_TRANSACTIONS_LIMIT = 5;
@@ -86,6 +91,7 @@ export type TransactionHistoryItem = Pick<
 > & {
   paymentMethod: "cash" | "bank" | null;
   customerName: string | null;
+  supplierName: string | null;
   journalLines: TransactionHistoryLine[];
 };
 
@@ -155,6 +161,22 @@ export async function getCustomers(businessId: string): Promise<Customer[]> {
   return customers;
 }
 
+export async function getSuppliers(businessId: string): Promise<Supplier[]> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const suppliers = await getSuppliersByOwnerCached(session.userId, businessId);
+
+  if (!suppliers) {
+    notFound();
+  }
+
+  return suppliers;
+}
+
 export async function getDebtors(businessId: string): Promise<DebtorsBook> {
   const session = await readSession();
 
@@ -169,6 +191,24 @@ export async function getDebtors(businessId: string): Promise<DebtorsBook> {
   }
 
   return debtors;
+}
+
+export async function getCreditors(
+  businessId: string,
+): Promise<CreditorsBook> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const creditors = await getCreditorsByOwnerCached(session.userId, businessId);
+
+  if (!creditors) {
+    notFound();
+  }
+
+  return creditors;
 }
 
 export async function getCashBook(businessId: string): Promise<CashBook> {
@@ -368,6 +408,17 @@ async function getCustomersByOwnerCached(
   return getCustomersByOwner({ userId, businessId });
 }
 
+async function getSuppliersByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<Supplier[] | null> {
+  "use cache";
+  cacheTag(`suppliers:${businessId}`);
+  cacheLife("minutes");
+
+  return getSuppliersByOwner({ userId, businessId });
+}
+
 async function getDebtorsByOwnerCached(
   userId: string,
   businessId: string,
@@ -377,6 +428,17 @@ async function getDebtorsByOwnerCached(
   cacheLife("minutes");
 
   return getDebtorsByOwner({ userId, businessId });
+}
+
+async function getCreditorsByOwnerCached(
+  userId: string,
+  businessId: string,
+): Promise<CreditorsBook | null> {
+  "use cache";
+  cacheTag(`creditors:${businessId}`);
+  cacheLife("minutes");
+
+  return getCreditorsByOwner({ userId, businessId });
 }
 
 async function getCashBookByOwnerCached(
@@ -512,6 +574,7 @@ async function getBusinessDashboardByOwner(
           type: transactions.type,
           transactionDate: transactions.transactionDate,
           customerName: customers.name,
+          supplierName: suppliers.name,
         })
         .from(transactions)
         .leftJoin(
@@ -519,6 +582,13 @@ async function getBusinessDashboardByOwner(
           and(
             eq(transactions.customerId, customers.id),
             eq(customers.businessId, businessId),
+          ),
+        )
+        .leftJoin(
+          suppliers,
+          and(
+            eq(transactions.supplierId, suppliers.id),
+            eq(suppliers.businessId, businessId),
           ),
         )
         .where(eq(transactions.businessId, businessId))
@@ -608,6 +678,7 @@ async function getBusinessTransactionsByOwner(
       type: transactions.type,
       transactionDate: transactions.transactionDate,
       customerName: customers.name,
+      supplierName: suppliers.name,
     })
     .from(transactions)
     .leftJoin(
@@ -615,6 +686,13 @@ async function getBusinessTransactionsByOwner(
       and(
         eq(transactions.customerId, customers.id),
         eq(customers.businessId, businessId),
+      ),
+    )
+    .leftJoin(
+      suppliers,
+      and(
+        eq(transactions.supplierId, suppliers.id),
+        eq(suppliers.businessId, businessId),
       ),
     )
     .where(eq(transactions.businessId, businessId))
@@ -643,6 +721,7 @@ type TransactionSummary = Pick<
   "id" | "description" | "amount" | "type" | "transactionDate"
 > & {
   customerName: string | null;
+  supplierName: string | null;
 };
 
 async function getJournalLinesByTransaction(
@@ -724,6 +803,7 @@ function toTransactionHistoryItems(
       ...transaction,
       paymentMethod,
       customerName: transaction.customerName,
+      supplierName: transaction.supplierName,
       journalLines,
     };
   });

@@ -98,6 +98,33 @@ export const customers = sqliteTable(
   ],
 );
 
+export const suppliers = sqliteTable(
+  "suppliers",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date())
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    index("suppliers_business_id_idx").on(table.businessId),
+    uniqueIndex("suppliers_business_id_name_unique").on(
+      table.businessId,
+      table.name,
+    ),
+  ],
+);
+
 export const transactions = sqliteTable(
   "transactions",
   {
@@ -108,6 +135,9 @@ export const transactions = sqliteTable(
       .notNull()
       .references(() => businesses.id, { onDelete: "cascade" }),
     customerId: text("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
+    supplierId: text("supplier_id").references(() => suppliers.id, {
       onDelete: "set null",
     }),
     description: text("description").notNull(),
@@ -144,6 +174,10 @@ export const transactions = sqliteTable(
     index("transactions_business_id_customer_id_idx").on(
       table.businessId,
       table.customerId,
+    ),
+    index("transactions_business_id_supplier_id_idx").on(
+      table.businessId,
+      table.supplierId,
     ),
     check(
       "transactions_type_valid",
@@ -295,6 +329,8 @@ export type Transaction = typeof transactions.$inferSelect;
 export type NewTransaction = typeof transactions.$inferInsert;
 export type Customer = typeof customers.$inferSelect;
 export type NewCustomer = typeof customers.$inferInsert;
+export type Supplier = typeof suppliers.$inferSelect;
+export type NewSupplier = typeof suppliers.$inferInsert;
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type NewJournalEntry = typeof journalEntries.$inferInsert;
 export type JournalEntryLine = typeof journalEntryLines.$inferSelect;

@@ -23,7 +23,7 @@ import type {
 } from "@/db/schema";
 import {
   parseReadyTransactionDraft,
-  transactionDraftSchema,
+  parseStoredTransactionDraft,
   type TransactionDraft,
 } from "@/libs/transaction-interpretation";
 import { formatValidationErrors } from "@/libs/validation-errors";
@@ -42,9 +42,7 @@ type ChatError = {
 };
 
 function parseDraft(draft: Record<string, unknown> | null) {
-  const parsed = transactionDraftSchema.safeParse(draft);
-
-  return parsed.success ? parsed.data : null;
+  return parseStoredTransactionDraft(draft);
 }
 
 function toOptimisticMessage(

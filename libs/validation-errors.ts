@@ -8,7 +8,9 @@ const fieldErrorLabels: Record<string, string> = {
   paymentMethod: "Payment method",
   customerId: "Customer",
   customerName: "Customer",
-  name: "Customer name",
+  supplierId: "Supplier",
+  supplierName: "Supplier",
+  name: "Name",
   content: "Message",
   draft: "Transaction draft",
 };

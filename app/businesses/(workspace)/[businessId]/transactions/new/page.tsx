@@ -2,7 +2,11 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { getBusinessDashboard, getCustomers } from "@/app/businesses/actions";
+import {
+  getBusinessDashboard,
+  getCustomers,
+  getSuppliers,
+} from "@/app/businesses/actions";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 
 export const metadata: Metadata = {
@@ -16,9 +20,10 @@ export default async function NewTransactionPage({
   params,
 }: PageProps<"/businesses/[businessId]/transactions/new">) {
   const { businessId } = await params;
-  const [dashboard, customers] = await Promise.all([
+  const [dashboard, customers, suppliers] = await Promise.all([
     getBusinessDashboard(businessId),
     getCustomers(businessId),
+    getSuppliers(businessId),
   ]);
 
   return (
@@ -49,6 +54,10 @@ export default async function NewTransactionPage({
         customers={customers.map((customer) => ({
           id: customer.id,
           name: customer.name,
+        }))}
+        suppliers={suppliers.map((supplier) => ({
+          id: supplier.id,
+          name: supplier.name,
         }))}
       />
     </div>

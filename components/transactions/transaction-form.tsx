@@ -6,6 +6,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { fieldClass } from "@/components/auth/field-styles";
 import { TextField } from "@/components/auth/text-field";
 import type { CustomerOption } from "@/libs/customers";
+import type { SupplierOption } from "@/libs/suppliers";
 import { transactionScenarioOptions } from "@/libs/transaction-scenarios";
 
 import { useTransactionForm } from "./use-transaction-form";
@@ -13,6 +14,7 @@ import { useTransactionForm } from "./use-transaction-form";
 type TransactionFormProps = {
   businessId: string;
   customers: CustomerOption[];
+  suppliers: SupplierOption[];
 };
 
 const paymentMethods = [
@@ -23,11 +25,13 @@ const paymentMethods = [
 export function TransactionForm({
   businessId,
   customers,
+  suppliers,
 }: TransactionFormProps) {
-  const form = useTransactionForm(businessId, customers);
+  const form = useTransactionForm(businessId, customers, suppliers);
   const scenarioError = form.fieldErrors.scenario?.[0];
   const paymentMethodError = form.fieldErrors.paymentMethod?.[0];
   const customerError = form.fieldErrors.customerId?.[0];
+  const supplierError = form.fieldErrors.supplierId?.[0];
   const scenarioDescribedBy =
     [
       form.scenarioHint ? "transaction-scenario-hint" : null,
@@ -278,6 +282,84 @@ export function TransactionForm({
                   className="mt-2 text-[13px] leading-5 text-error"
                 >
                   {form.customerActionError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {form.showSupplier ? (
+            <div className="mt-5">
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor="supplierId"
+                  className="block text-sm font-medium text-label"
+                >
+                  Supplier
+                </label>
+                <button
+                  type="button"
+                  onClick={form.toggleNewSupplier}
+                  className="rounded text-[13px] font-medium text-primary underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                >
+                  {form.showNewSupplier ? "Cancel" : "Add new supplier"}
+                </button>
+              </div>
+              <select
+                id="supplierId"
+                name="supplierId"
+                value={form.supplierId}
+                onChange={(event) => form.changeSupplierId(event.target.value)}
+                aria-invalid={Boolean(supplierError)}
+                aria-describedby={
+                  supplierError ? "transaction-supplier-error" : undefined
+                }
+                className={`${fieldClass(Boolean(supplierError))} mt-2`}
+              >
+                <option value="">Choose a supplier</option>
+                {form.suppliers.map((supplier) => (
+                  <option key={supplier.id} value={supplier.id}>
+                    {supplier.name}
+                  </option>
+                ))}
+              </select>
+              {supplierError ? (
+                <FieldError
+                  id="transaction-supplier-error"
+                  message={supplierError}
+                />
+              ) : null}
+
+              {form.showNewSupplier ? (
+                <div className="mt-3 rounded-xl border border-border bg-surface-muted p-3">
+                  <TextField
+                    id="newSupplierName"
+                    name="newSupplierName"
+                    label="New supplier name"
+                    autoComplete="off"
+                    placeholder="e.g. Ada Supplies"
+                    value={form.newSupplierName}
+                    error={form.fieldErrors.supplierName?.[0]}
+                    onChange={form.changeNewSupplierName}
+                  />
+                  <button
+                    type="button"
+                    onClick={form.createNewSupplier}
+                    disabled={form.creatingSupplier}
+                    className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {form.creatingSupplier
+                      ? "Saving supplier"
+                      : "Save supplier"}
+                  </button>
+                </div>
+              ) : null}
+
+              {form.supplierActionError ? (
+                <p
+                  role="alert"
+                  className="mt-2 text-[13px] leading-5 text-error"
+                >
+                  {form.supplierActionError}
                 </p>
               ) : null}
             </div>

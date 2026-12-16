@@ -75,6 +75,7 @@ export async function recordTransaction(
     updateTag(`general-journal:${parsed.data.businessId}`);
     updateTag(`general-ledger:${parsed.data.businessId}`);
     updateTag(`debtors:${parsed.data.businessId}`);
+    updateTag(`creditors:${parsed.data.businessId}`);
 
     return { status: "success", transaction };
   } catch (error) {

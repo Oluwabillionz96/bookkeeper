@@ -102,6 +102,21 @@ export function requiresCustomerAttribution(
   return false;
 }
 
+export function requiresSupplierAttribution(
+  scenario: TransactionScenario,
+  paymentMethod?: "cash" | "bank" | null,
+) {
+  if (scenario === "credit_purchase" || scenario === "supplier_debt_payment") {
+    return true;
+  }
+
+  if (scenario === "purchase_return") {
+    return paymentMethod === null || paymentMethod === undefined;
+  }
+
+  return false;
+}
+
 export const transactionScenarioOptions = (
   Object.keys(transactionScenarioConfig) as TransactionScenario[]
 ).map((value) => ({

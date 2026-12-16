@@ -15,6 +15,7 @@ import { formatNaira } from "@/libs/format";
 import { readSession } from "@/libs/session";
 import {
   nairaToKobo,
+  normalizeTransactionDraft,
   transactionInterpretationSchema,
   type TransactionInterpretation,
 } from "@/libs/transaction-interpretation";
@@ -138,7 +139,7 @@ export async function interpretConversationMessage(
       .orderBy(asc(conversationMessages.createdAt));
 
     const interpretation = await requestInterpretation({
-      draft: conversation.draft,
+      draft: normalizeTransactionDraft(conversation.draft),
       history,
       latestMessage: parsed.data.content,
     });
@@ -357,6 +358,12 @@ function buildMessages(input: {
         "- If a required customerName is missing or ambiguous, set customerName to null and use status needs_clarification to ask a clear question about who the customer is.",
         "- Set customerName to null for all other scenarios and for cash or bank sales returns.",
         "",
+        "Supplier attribution rules:",
+        "- Capture supplierName for credit_purchase, supplier_debt_payment, and purchase_return only when paymentMethod is null (a credit adjustment that affects Accounts Payable).",
+        "- Use only the supplier name the user actually provided. Never invent or guess a supplier name.",
+        "- If a required supplierName is missing or ambiguous, set supplierName to null and use status needs_clarification to ask a clear question about who the supplier is.",
+        "- Set supplierName to null for all other scenarios and for cash or bank purchase returns.",
+        "",
         "Rules:",
         "- Return only the structured JSON object required by the schema.",
         "- Handle only one transaction per conversation. Never combine two transactions into one draft.",
@@ -413,8 +420,11 @@ function getAssistantMessageContent(
   const customerSuffix = draft.customerName
     ? ` for ${draft.customerName}`
     : "";
+  const supplierSuffix = draft.supplierName
+    ? ` with ${draft.supplierName}`
+    : "";
 
   return `I've prepared a ${scenario.label.toLowerCase()} for ${formatNaira(
     nairaToKobo(draft.amount!),
-  )}${customerSuffix}: ${draft.description}. Please review the draft.`;
+  )}${customerSuffix}${supplierSuffix}: ${draft.description}. Please review the draft.`;
 }

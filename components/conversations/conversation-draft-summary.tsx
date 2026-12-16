@@ -7,6 +7,7 @@ import {
 import {
   getTransactionScenarioConfig,
   requiresCustomerAttribution,
+  requiresSupplierAttribution,
 } from "@/libs/transaction-scenarios";
 
 type ConversationDraftSummaryProps = {
@@ -47,6 +48,10 @@ export function ConversationDraftSummary({
 
   const scenario = getTransactionScenarioConfig(draft.scenario);
   const needsCustomer = requiresCustomerAttribution(
+    draft.scenario,
+    draft.paymentMethod,
+  );
+  const needsSupplier = requiresSupplierAttribution(
     draft.scenario,
     draft.paymentMethod,
   );
@@ -93,6 +98,15 @@ export function ConversationDraftSummary({
       value: draft.customerName ?? "Not yet",
       filled: draft.customerName !== null,
       required: needsCustomer,
+    });
+  }
+
+  if (needsSupplier || draft.supplierName !== null) {
+    details.push({
+      label: "Supplier",
+      value: draft.supplierName ?? "Not yet",
+      filled: draft.supplierName !== null,
+      required: needsSupplier,
     });
   }
 
