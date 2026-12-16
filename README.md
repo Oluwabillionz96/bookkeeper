@@ -268,3 +268,6 @@ Review the generated SQL in `drizzle/` before committing it with the schema chan
 - Never use production database credentials or production data for local development, testing, or pull requests. Use a local file database or your own Turso development database.
 - Do not commit generated files such as `.next/`, `node_modules/`, `coverage/`, `*.tsbuildinfo`, or local database files. The `.gitignore` rules cover `*.db`, `*.db-wal`, `*.db-shm`, and `*.db-journal`.
 - Report security vulnerabilities privately to the project maintainers rather than publishing exploit details in a public issue. The repository does not currently include a `SECURITY.md` file or a listed security contact.
+
+## Team Members
+This project was built solo by [Goodluck Reuben](https://github.com/oluwabillionz96)
