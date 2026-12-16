@@ -9,6 +9,7 @@ import {
   businesses,
   conversationMessages,
   conversations,
+  conversationTransactions,
   transactions,
   type Conversation,
   type ConversationMessage,
@@ -25,7 +26,7 @@ import {
 import { getSession, readSession } from "@/libs/session";
 import {
   nairaToKobo,
-  normalizeTransactionDraft,
+  normalizeTransactionDraftBatch,
   parseTransactionDateInput,
   transactionInterpretationSchema,
 } from "@/libs/transaction-interpretation";
@@ -96,7 +97,7 @@ export type GetConversationResult =
       status: "success";
       conversation: Conversation;
       messages: ConversationMessage[];
-      transaction: Transaction | null;
+      transactions: Transaction[];
     }
   | ConversationErrorResult;
 
@@ -121,7 +122,7 @@ export type ConfirmConversationTransactionResult =
   | {
       status: "success";
       conversation: Conversation;
-      transaction: Transaction;
+      transactions: Transaction[];
     }
   | { status: "conflict"; message: string }
   | ConversationErrorResult;
@@ -429,7 +430,7 @@ export async function confirmConversationTransaction(
 
       const interpretation = transactionInterpretationSchema.safeParse({
         status: "ready",
-        draft: normalizeTransactionDraft(conversation.draft),
+        ...normalizeTransactionDraftBatch(conversation.draft),
         question: null,
         explanation: null,
       });
@@ -451,61 +452,100 @@ export async function confirmConversationTransaction(
         } as const;
       }
 
-      const draft = interpretation.data.draft;
-      let customerId: string | undefined;
-      let supplierId: string | undefined;
+      const createdTransactions: Transaction[] = [];
 
-      if (
-        requiresCustomerAttribution(draft.scenario!, draft.paymentMethod)
-      ) {
-        const customer = await resolveOrCreateCustomerByNameWithinTransaction(
-          {
+      for (const [index, draft] of interpretation.data.drafts.entries()) {
+        const prefix =
+          interpretation.data.drafts.length > 1
+            ? `Transaction ${index + 1}: `
+            : "";
+
+        try {
+          let customerId: string | undefined;
+          let supplierId: string | undefined;
+
+          if (
+            requiresCustomerAttribution(draft.scenario!, draft.paymentMethod)
+          ) {
+            const customer =
+              await resolveOrCreateCustomerByNameWithinTransaction(
+                {
+                  businessId: conversation.businessId,
+                  name: draft.customerName!,
+                },
+                tx,
+              );
+            customerId = customer.id;
+          }
+
+          if (
+            requiresSupplierAttribution(draft.scenario!, draft.paymentMethod)
+          ) {
+            const supplier =
+              await resolveOrCreateSupplierByNameWithinTransaction(
+                {
+                  businessId: conversation.businessId,
+                  name: draft.supplierName!,
+                },
+                tx,
+              );
+            supplierId = supplier.id;
+          }
+
+          const transactionInput: RecordTransactionInput = {
             businessId: conversation.businessId,
-            name: draft.customerName!,
-          },
-          tx,
-        );
-        customerId = customer.id;
+            description: draft.description!,
+            amount: nairaToKobo(draft.amount!),
+            scenario: draft.scenario!,
+            transactionDate: parseTransactionDateInput(
+              draft.transactionDate!,
+            ),
+            ...(draft.paymentMethod
+              ? { paymentMethod: draft.paymentMethod }
+              : {}),
+            ...(customerId ? { customerId } : {}),
+            ...(supplierId ? { supplierId } : {}),
+          };
+
+          const { transaction } = await recordTransactionWithinTransaction(
+            transactionInput,
+            tx,
+            session.userId,
+          );
+
+          createdTransactions.push(transaction);
+        } catch (error) {
+          if (error instanceof ValidationError) {
+            const errorEntries = Object.entries(error.fieldErrors).filter(
+              ([, messages]) => (messages?.length ?? 0) > 0,
+            );
+            const fieldErrors =
+              errorEntries.length > 0
+                ? Object.fromEntries(
+                    errorEntries.map(([field, messages]) => [
+                      field,
+                      messages!.map((message) => `${prefix}${message}`),
+                    ]),
+                  )
+                : { transaction: [`${prefix}${error.message}`] };
+
+            throw new ValidationError(
+              `${prefix}${error.message}`,
+              fieldErrors,
+              { cause: error },
+            );
+          }
+
+          throw error;
+        }
       }
-
-      if (
-        requiresSupplierAttribution(draft.scenario!, draft.paymentMethod)
-      ) {
-        const supplier = await resolveOrCreateSupplierByNameWithinTransaction(
-          {
-            businessId: conversation.businessId,
-            name: draft.supplierName!,
-          },
-          tx,
-        );
-        supplierId = supplier.id;
-      }
-
-      const transactionInput: RecordTransactionInput = {
-        businessId: conversation.businessId,
-        description: draft.description!,
-        amount: nairaToKobo(draft.amount!),
-        scenario: draft.scenario!,
-        transactionDate: parseTransactionDateInput(draft.transactionDate!),
-        ...(draft.paymentMethod
-          ? { paymentMethod: draft.paymentMethod }
-          : {}),
-        ...(customerId ? { customerId } : {}),
-        ...(supplierId ? { supplierId } : {}),
-      };
-
-      const { transaction } = await recordTransactionWithinTransaction(
-        transactionInput,
-        tx,
-        session.userId,
-      );
 
       const [updatedConversation] = await tx
         .update(conversations)
         .set({
           status: "completed",
-          transactionId: transaction.id,
-          draft: interpretation.data.draft,
+          transactionId: createdTransactions[0].id,
+          draft: { drafts: interpretation.data.drafts },
           updatedAt: new Date(),
         })
         .where(
@@ -523,10 +563,18 @@ export async function confirmConversationTransaction(
         );
       }
 
+      await tx.insert(conversationTransactions).values(
+        createdTransactions.map((transaction, position) => ({
+          conversationId: conversation.id,
+          transactionId: transaction.id,
+          position,
+        })),
+      );
+
       return {
         status: "success",
         conversation: updatedConversation,
-        transaction,
+        transactions: createdTransactions,
       } as const;
     });
 
@@ -608,7 +656,7 @@ export async function confirmConversationTransaction(
     return {
       status: "error",
       message:
-        "We couldn't save this transaction because of a server error. Your details are unchanged; please try again.",
+        "We couldn't save these transactions because of a server error. Your details are unchanged; please try again.",
     };
   }
 }
@@ -701,7 +749,7 @@ async function getConversationByUserId(
 ): Promise<{
   conversation: Conversation;
   messages: ConversationMessage[];
-  transaction: Transaction | null;
+  transactions: Transaction[];
 } | null> {
   "use cache";
   cacheTag(`conversation:${conversationId}`);
@@ -724,29 +772,51 @@ async function getConversationByUserId(
     return null;
   }
 
-  const [messages, transactionRows] = await Promise.all([
-    db
-      .select()
-      .from(conversationMessages)
-      .where(eq(conversationMessages.conversationId, conversationId))
-      .orderBy(asc(conversationMessages.createdAt)),
-    row.conversation.transactionId
-      ? db
-          .select()
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.id, row.conversation.transactionId),
-              eq(transactions.businessId, row.conversation.businessId),
-            ),
-          )
-          .limit(1)
-      : Promise.resolve([]),
-  ]);
+  const [messages, linkedTransactionRows, legacyTransactionRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(conversationMessages)
+        .where(eq(conversationMessages.conversationId, conversationId))
+        .orderBy(asc(conversationMessages.createdAt)),
+      db
+        .select({ transaction: transactions })
+        .from(conversationTransactions)
+        .innerJoin(
+          transactions,
+          eq(transactions.id, conversationTransactions.transactionId),
+        )
+        .where(
+          and(
+            eq(conversationTransactions.conversationId, conversationId),
+            eq(transactions.businessId, row.conversation.businessId),
+          ),
+        )
+        .orderBy(asc(conversationTransactions.position)),
+      row.conversation.transactionId
+        ? db
+            .select()
+            .from(transactions)
+            .where(
+              and(
+                eq(transactions.id, row.conversation.transactionId),
+                eq(transactions.businessId, row.conversation.businessId),
+              ),
+            )
+            .limit(1)
+        : Promise.resolve([]),
+    ]);
+
+  const linkedTransactions = linkedTransactionRows.map(
+    (linkedTransaction) => linkedTransaction.transaction,
+  );
 
   return {
     conversation: row.conversation,
     messages,
-    transaction: transactionRows[0] ?? null,
+    transactions:
+      linkedTransactions.length > 0
+        ? linkedTransactions
+        : legacyTransactionRows,
   };
 }

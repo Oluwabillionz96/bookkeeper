@@ -15,15 +15,15 @@ import {
   getConversation,
   retryConversationInterpretation,
   type AddUserMessageResult,
-} from "@/app/conversations/actions";
+} from "@/app/customers/actions";
 import type {
   Conversation,
   ConversationMessage,
   Transaction,
 } from "@/db/schema";
 import {
-  parseReadyTransactionDraft,
-  parseStoredTransactionDraft,
+  parseReadyTransactionDrafts,
+  parseStoredTransactionDrafts,
   type TransactionDraft,
 } from "@/libs/transaction-interpretation";
 import { formatValidationErrors } from "@/libs/validation-errors";
@@ -41,8 +41,8 @@ type ChatError = {
   content?: string;
 };
 
-function parseDraft(draft: Record<string, unknown> | null) {
-  return parseStoredTransactionDraft(draft);
+function parseDraftBatch(draft: Record<string, unknown> | null) {
+  return parseStoredTransactionDrafts(draft);
 }
 
 function toOptimisticMessage(
@@ -61,7 +61,7 @@ function toOptimisticMessage(
 export function useConversationChat(
   initialConversation: Conversation,
   initialMessages: ConversationMessage[],
-  initialTransaction: Transaction | null,
+  initialTransactions: Transaction[],
 ) {
   const router = useRouter();
   const conversationId = initialConversation.id;
@@ -71,19 +71,20 @@ export function useConversationChat(
   const [status, setStatus] = useState<Conversation["status"]>(
     initialConversation.status,
   );
-  const [draft, setDraft] = useState<TransactionDraft | null>(() =>
-    parseDraft(initialConversation.draft),
+  const [drafts, setDrafts] = useState<TransactionDraft[]>(() =>
+    parseDraftBatch(initialConversation.draft),
   );
-  const [transaction, setTransaction] = useState<Transaction | null>(
-    initialTransaction,
-  );
+  const [transactions, setTransactions] =
+    useState<Transaction[]>(initialTransactions);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingAction>(null);
   const [error, setError] = useState<ChatError | null>(null);
   const [confirmingAbandon, setConfirmingAbandon] = useState(false);
 
   const active = status === "active";
-  const readyDraft = active ? parseReadyTransactionDraft(draft) : null;
+  const readyDrafts = active
+    ? parseReadyTransactionDrafts({ drafts })
+    : null;
   const lastMessage = messages[messages.length - 1];
   const unansweredUserMessage =
     active && !pending && lastMessage?.role === "user" ? lastMessage : null;
@@ -92,7 +93,10 @@ export function useConversationChat(
     !pending &&
     !confirmingAbandon &&
     input.trim().length > 0;
-  const canConfirm = readyDraft !== null && pending !== "confirm";
+  const canConfirm =
+    readyDrafts !== null &&
+    readyDrafts.length > 0 &&
+    pending !== "confirm";
 
   async function refreshConversation() {
     const result = await getConversation(conversationId);
@@ -100,8 +104,8 @@ export function useConversationChat(
     if (result.status === "success") {
       setMessages(result.messages);
       setStatus(result.conversation.status);
-      setDraft(parseDraft(result.conversation.draft));
-      setTransaction(result.transaction);
+      setDrafts(parseDraftBatch(result.conversation.draft));
+      setTransactions(result.transactions);
       return;
     }
 
@@ -189,7 +193,7 @@ export function useConversationChat(
           const assistantMessage = interpretation.message;
 
           setMessages((current) => [...current, assistantMessage]);
-          setDraft(interpretation.interpretation.draft);
+          setDrafts(interpretation.interpretation.drafts);
         } else {
           handleInterpretationFailure(interpretation);
         }
@@ -266,7 +270,7 @@ export function useConversationChat(
 
       if (result.status === "success") {
         setMessages((current) => [...current, result.message]);
-        setDraft(result.interpretation.draft);
+        setDrafts(result.interpretation.drafts);
         return;
       }
 
@@ -294,7 +298,7 @@ export function useConversationChat(
       return;
     }
 
-    if (status !== "active" || !readyDraft) {
+    if (status !== "active" || !readyDrafts || readyDrafts.length === 0) {
       setError({
         kind: "confirm",
         message: "The transaction details are not ready to save yet.",
@@ -312,8 +316,8 @@ export function useConversationChat(
 
       if (result.status === "success") {
         setStatus(result.conversation.status);
-        setDraft(parseDraft(result.conversation.draft));
-        setTransaction(result.transaction);
+        setDrafts(parseDraftBatch(result.conversation.draft));
+        setTransactions(result.transactions);
         return;
       }
 
@@ -343,7 +347,7 @@ export function useConversationChat(
           kind: "confirm",
           message:
             details ??
-            "This transaction can't be saved because some required details are missing or invalid. Review the draft and ask the assistant to correct it.",
+            "These transactions can't be saved because some required details are missing or invalid. Review the drafts and ask the assistant to correct them.",
         });
         return;
       }
@@ -353,7 +357,7 @@ export function useConversationChat(
       setError({
         kind: "confirm",
         message:
-          "We couldn't save this transaction. Your details are unchanged. Please try again.",
+          "We couldn't save these transactions. Your details are unchanged. Please try again.",
       });
     } finally {
       pendingRef.current = null;
@@ -464,9 +468,9 @@ export function useConversationChat(
     messages,
     status,
     active,
-    draft,
-    readyDraft,
-    transaction,
+    drafts,
+    readyDrafts,
+    transactions,
     input,
     pending,
     error,

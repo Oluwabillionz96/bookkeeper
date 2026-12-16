@@ -11,7 +11,7 @@ import {
 } from "@/libs/transaction-scenarios";
 
 type ConversationDraftSummaryProps = {
-  draft: TransactionDraft | null;
+  drafts: TransactionDraft[];
 };
 
 type DraftDetail = {
@@ -21,38 +21,14 @@ type DraftDetail = {
   required: boolean;
 };
 
-export function ConversationDraftSummary({
-  draft,
-}: ConversationDraftSummaryProps) {
-  if (!draft || draft.scenario === null) {
-    return (
-      <section
-        aria-labelledby="conversation-draft-heading"
-        className="rounded-2xl border border-dashed border-border-strong bg-surface-muted p-4"
-      >
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
-          Transaction draft
-        </p>
-        <h2
-          id="conversation-draft-heading"
-          className="sr-only"
-        >
-          Transaction draft
-        </h2>
-        <p className="mt-2 text-sm leading-5 text-muted">
-          Details will appear here as you chat.
-        </p>
-      </section>
-    );
-  }
-
-  const scenario = getTransactionScenarioConfig(draft.scenario);
+function DraftSummaryBody({ draft }: { draft: TransactionDraft }) {
+  const scenario = getTransactionScenarioConfig(draft.scenario!);
   const needsCustomer = requiresCustomerAttribution(
-    draft.scenario,
+    draft.scenario!,
     draft.paymentMethod,
   );
   const needsSupplier = requiresSupplierAttribution(
-    draft.scenario,
+    draft.scenario!,
     draft.paymentMethod,
   );
   const details: DraftDetail[] = [
@@ -122,20 +98,7 @@ export function ConversationDraftSummary({
   );
 
   return (
-    <section
-      aria-labelledby="conversation-draft-heading"
-      className="rounded-2xl border border-border bg-surface p-4"
-    >
-      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
-        Transaction draft
-      </p>
-      <h2
-        id="conversation-draft-heading"
-        className="mt-1 font-display text-[1.3rem] leading-tight tracking-[-0.01em]"
-      >
-        {scenario.label}
-      </h2>
-
+    <>
       <div className="mt-4 flex items-center gap-3">
         <div
           role="progressbar"
@@ -178,6 +141,114 @@ export function ConversationDraftSummary({
           ? `Still needed: ${missingDetails.join(", ")}.`
           : "All key details are captured."}
       </p>
+    </>
+  );
+}
+
+function EmptyDraftSummary() {
+  return (
+    <section
+      aria-labelledby="conversation-draft-heading"
+      className="rounded-2xl border border-dashed border-border-strong bg-surface-muted p-4"
+    >
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+        Transaction draft
+      </p>
+      <h2 id="conversation-draft-heading" className="sr-only">
+        Transaction draft
+      </h2>
+      <p className="mt-2 text-sm leading-5 text-muted">
+        Details will appear here as you chat.
+      </p>
+    </section>
+  );
+}
+
+export function ConversationDraftSummary({
+  drafts,
+}: ConversationDraftSummaryProps) {
+  if (drafts.length === 0) {
+    return <EmptyDraftSummary />;
+  }
+
+  if (drafts.length === 1) {
+    const draft = drafts[0];
+
+    if (draft.scenario === null) {
+      return <EmptyDraftSummary />;
+    }
+
+    const scenario = getTransactionScenarioConfig(draft.scenario);
+
+    return (
+      <section
+        aria-labelledby="conversation-draft-heading"
+        className="rounded-2xl border border-border bg-surface p-4"
+      >
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+          Transaction draft
+        </p>
+        <h2
+          id="conversation-draft-heading"
+          className="mt-1 font-display text-[1.3rem] leading-tight tracking-[-0.01em]"
+        >
+          {scenario.label}
+        </h2>
+        <DraftSummaryBody draft={draft} />
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby="conversation-draft-heading"
+      className="rounded-2xl border border-border bg-surface p-4"
+    >
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+        Transactions in progress
+      </p>
+      <h2
+        id="conversation-draft-heading"
+        className="mt-1 font-display text-[1.3rem] leading-tight tracking-[-0.01em]"
+      >
+        {drafts.length} drafts
+      </h2>
+      <p className="mt-1 text-[13px] leading-5 text-muted">
+        Details fill in as you chat.
+      </p>
+
+      <div className="mt-4 space-y-3">
+        {drafts.map((draft, index) =>
+          draft.scenario === null ? (
+            <div
+              key={index}
+              className="rounded-xl border border-dashed border-border-strong bg-surface-muted p-3.5"
+            >
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
+                Transaction {index + 1}
+              </p>
+              <p className="mt-2 text-[13px] leading-5 text-muted">
+                Details will appear here as you chat.
+              </p>
+            </div>
+          ) : (
+            <div
+              key={index}
+              className="rounded-xl border border-border bg-surface-muted p-3.5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
+                  Transaction {index + 1}
+                </p>
+                <p className="text-[12px] font-medium text-foreground">
+                  {getTransactionScenarioConfig(draft.scenario).label}
+                </p>
+              </div>
+              <DraftSummaryBody draft={draft} />
+            </div>
+          ),
+        )}
+      </div>
     </section>
   );
 }

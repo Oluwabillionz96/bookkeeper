@@ -295,6 +295,44 @@ export const conversations = sqliteTable(
   ],
 );
 
+export const conversationTransactions = sqliteTable(
+  "conversation_transactions",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    transactionId: text("transaction_id")
+      .notNull()
+      .references(() => transactions.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    index("conversation_transactions_conversation_id_idx").on(
+      table.conversationId,
+    ),
+    index("conversation_transactions_transaction_id_idx").on(
+      table.transactionId,
+    ),
+    uniqueIndex("conversation_transactions_conversation_position_unique").on(
+      table.conversationId,
+      table.position,
+    ),
+    uniqueIndex(
+      "conversation_transactions_conversation_transaction_unique",
+    ).on(table.conversationId, table.transactionId),
+    check(
+      "conversation_transactions_position_non_negative",
+      sql`${table.position} >= 0`,
+    ),
+  ],
+);
+
 export const conversationMessages = sqliteTable(
   "conversation_messages",
   {
@@ -339,5 +377,8 @@ export type Session = typeof sessions.$inferSelect;
 export type NewSession = typeof sessions.$inferInsert;
 export type Conversation = typeof conversations.$inferSelect;
 export type NewConversation = typeof conversations.$inferInsert;
+export type ConversationTransaction = typeof conversationTransactions.$inferSelect;
+export type NewConversationTransaction =
+  typeof conversationTransactions.$inferInsert;
 export type ConversationMessage = typeof conversationMessages.$inferSelect;
 export type NewConversationMessage = typeof conversationMessages.$inferInsert;

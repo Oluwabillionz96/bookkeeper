@@ -13,6 +13,8 @@ const fieldErrorLabels: Record<string, string> = {
   name: "Name",
   content: "Message",
   draft: "Transaction draft",
+  drafts: "Transactions",
+  transaction: "Transaction",
 };
 
 export function formatValidationErrors(

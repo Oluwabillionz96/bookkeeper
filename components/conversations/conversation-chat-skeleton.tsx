@@ -16,7 +16,7 @@ export function ConversationChatSkeleton() {
         <div className="h-4 w-full max-w-sm animate-pulse rounded bg-border/70 sm:pb-1" />
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex h-[62dvh] min-h-[26rem] flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:h-[min(42rem,calc(100dvh_-_19rem))] lg:min-h-[30rem]">
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5 sm:px-5">
             <div className="h-6 w-24 animate-pulse rounded-full bg-border/70" />

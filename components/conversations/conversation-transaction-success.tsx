@@ -7,12 +7,19 @@ import { formatDate, formatNaira } from "@/libs/format";
 import { RecordWithAiButton } from "./record-with-ai-button";
 
 type ConversationTransactionSuccessProps = {
-  transaction: Transaction;
+  transactions: Transaction[];
 };
 
 export function ConversationTransactionSuccess({
-  transaction,
+  transactions,
 }: ConversationTransactionSuccessProps) {
+  if (transactions.length === 0) {
+    return null;
+  }
+
+  const multiple = transactions.length > 1;
+  const businessId = transactions[0].businessId;
+
   return (
     <section
       aria-labelledby="conversation-success-heading"
@@ -25,29 +32,67 @@ export function ConversationTransactionSuccess({
         id="conversation-success-heading"
         className="mt-3 font-display text-[1.35rem] leading-tight tracking-[-0.01em]"
       >
-        Your transaction has been recorded.
+        {multiple
+          ? "Your transactions have been recorded."
+          : "Your transaction has been recorded."}
       </h2>
-      <p className="mt-2 text-sm font-medium tabular-nums text-foreground">
-        {formatNaira(transaction.amount)}
-      </p>
-      <p className="mt-0.5 break-words text-[13px] leading-5 text-muted">
-        {transaction.description}
-      </p>
-      <p className="mt-1 text-[12px] text-subtle">
-        {formatDate(transaction.transactionDate)}
-      </p>
+
+      {multiple ? (
+        <ul className="mt-3 space-y-2">
+          {transactions.map((transaction) => (
+            <li key={transaction.id}>
+              <Link
+                href={`/businesses/${businessId}/transactions?transactionId=${transaction.id}`}
+                className="block rounded-xl border border-success/30 bg-surface px-3 py-2.5 transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-medium tabular-nums text-foreground">
+                    {formatNaira(transaction.amount)}
+                  </p>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="mt-0.5 size-3.5 shrink-0 text-muted"
+                  />
+                </div>
+                <p className="mt-0.5 break-words text-[13px] leading-5 text-muted">
+                  {transaction.description}
+                </p>
+                <p className="mt-1 text-[12px] text-subtle">
+                  {formatDate(transaction.transactionDate)}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p className="mt-2 text-sm font-medium tabular-nums text-foreground">
+            {formatNaira(transactions[0].amount)}
+          </p>
+          <p className="mt-0.5 break-words text-[13px] leading-5 text-muted">
+            {transactions[0].description}
+          </p>
+          <p className="mt-1 text-[12px] text-subtle">
+            {formatDate(transactions[0].transactionDate)}
+          </p>
+        </>
+      )}
 
       <div className="mt-4 flex flex-col items-start gap-2">
         <Link
-          href={`/businesses/${transaction.businessId}/transactions?transactionId=${transaction.id}`}
+          href={
+            multiple
+              ? `/businesses/${businessId}/transactions`
+              : `/businesses/${businessId}/transactions?transactionId=${transactions[0].id}`
+          }
           className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
         >
-          View transaction
+          {multiple ? "View transactions" : "View transaction"}
           <ArrowUpRight aria-hidden="true" className="size-4" />
         </Link>
         <RecordWithAiButton
-          businessId={transaction.businessId}
-          label="Add another transaction"
+          businessId={businessId}
+          label="Add more transactions"
           pendingLabel="Starting..."
           className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground transition hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
         />

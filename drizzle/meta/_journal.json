@@ -99,6 +99,13 @@
       "when": 1797378734610,
       "tag": "0013_overrated_dragon_lord",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797382833335,
+      "tag": "0014_sour_sentinels",
+      "breakpoints": true
     }
   ]
 }

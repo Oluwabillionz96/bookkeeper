@@ -26,7 +26,7 @@ type ConversationChatProps = {
   businessName: string;
   initialConversation: Conversation;
   initialMessages: ConversationMessage[];
-  initialTransaction: Transaction | null;
+  initialTransactions: Transaction[];
 };
 
 const statusConfig = {
@@ -103,12 +103,12 @@ export function ConversationChat({
   businessName,
   initialConversation,
   initialMessages,
-  initialTransaction,
+  initialTransactions,
 }: ConversationChatProps) {
   const chat = useConversationChat(
     initialConversation,
     initialMessages,
-    initialTransaction,
+    initialTransactions,
   );
   const listRef = useRef<HTMLDivElement>(null);
   const messageCount =
@@ -146,7 +146,7 @@ export function ConversationChat({
   }, [chat.messages, chat.pending, visibleError, messageCount]);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_27rem]">
       <section className="flex h-[62dvh] min-h-[26rem] flex-col overflow-hidden rounded-2xl border border-border bg-surface lg:h-[min(42rem,calc(100dvh_-_19rem))] lg:min-h-[30rem]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:px-5">
           <div className="flex items-center gap-2">
@@ -217,8 +217,8 @@ export function ConversationChat({
                 Tell {assistantName} what happened.
               </p>
               <p className="mx-auto mt-1 max-w-sm text-[13px] leading-5 text-muted">
-                Include what you paid for, how much, when, and how you paid.
-                You&apos;ll see details fill in as you go.
+                Include what each transaction was for, how much, when, and how
+                you paid. You can describe more than one transaction at a time.
               </p>
             </div>
           ) : (
@@ -316,7 +316,7 @@ export function ConversationChat({
                   onKeyDown={chat.handleKeyDown}
                   rows={2}
                   disabled={chat.pending !== null || chat.confirmingAbandon}
-                  placeholder={`Describe the transaction for ${businessName}…`}
+                  placeholder={`Describe one or more transactions for ${businessName}…`}
                   className="min-h-11 flex-1 resize-none bg-transparent py-2 text-sm leading-6 text-foreground placeholder:text-placeholder focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <button
@@ -342,19 +342,25 @@ export function ConversationChat({
           ) : (
             <p className="rounded-xl border border-border bg-surface-muted px-3.5 py-2.5 text-[13px] leading-5 text-muted">
               {chat.status === "completed"
-                ? "This conversation is complete. Your transaction has been recorded. Start a new AI conversation to record another one."
-                : "This conversation was abandoned. Start a new AI conversation to record another transaction."}
+                ? `This conversation is complete. ${
+                    chat.transactions.length > 1
+                      ? "Your transactions have"
+                      : "Your transaction has"
+                  } been recorded. Start a new AI conversation to record more.`
+                : "This conversation was abandoned. Start a new AI conversation to record transactions."}
             </p>
           )}
         </div>
       </section>
 
-      <aside className="self-start lg:sticky lg:top-6">
-        {chat.status === "completed" && chat.transaction ? (
-          <ConversationTransactionSuccess transaction={chat.transaction} />
-        ) : chat.readyDraft ? (
+      <aside className="self-start lg:sticky lg:top-6 lg:max-h-[calc(100dvh_-_3rem)] lg:overflow-y-auto lg:pr-1">
+        {chat.status === "completed" && chat.transactions.length > 0 ? (
+          <ConversationTransactionSuccess
+            transactions={chat.transactions}
+          />
+        ) : chat.readyDrafts ? (
           <ConversationTransactionReview
-            draft={chat.readyDraft}
+            drafts={chat.readyDrafts}
             pending={chat.pending === "confirm"}
             disabled={chat.pending !== null || chat.confirmingAbandon}
             error={reviewError}
@@ -362,7 +368,7 @@ export function ConversationChat({
             onMakeChanges={focusComposer}
           />
         ) : (
-          <ConversationDraftSummary draft={chat.draft} />
+          <ConversationDraftSummary drafts={chat.drafts} />
         )}
       </aside>
     </div>

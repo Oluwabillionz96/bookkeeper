@@ -15,7 +15,7 @@ import {
 } from "@/libs/transaction-scenarios";
 
 type ConversationTransactionReviewProps = {
-  draft: TransactionDraft;
+  drafts: TransactionDraft[];
   pending: boolean;
   disabled: boolean;
   error: string | null;
@@ -23,14 +23,15 @@ type ConversationTransactionReviewProps = {
   onMakeChanges: () => void;
 };
 
-export function ConversationTransactionReview({
+function DraftReviewCard({
   draft,
-  pending,
-  disabled,
-  error,
-  onConfirm,
-  onMakeChanges,
-}: ConversationTransactionReviewProps) {
+  index,
+  showHeading,
+}: {
+  draft: TransactionDraft;
+  index: number;
+  showHeading: boolean;
+}) {
   const scenario = getTransactionScenarioConfig(draft.scenario!);
   const showPayment =
     scenario.requiresPaymentMethod || draft.paymentMethod !== null;
@@ -40,6 +41,76 @@ export function ConversationTransactionReview({
   const showSupplier =
     requiresSupplierAttribution(draft.scenario!, draft.paymentMethod) ||
     draft.supplierName !== null;
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-surface-muted">
+      {showHeading ? (
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3.5 py-2.5">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">
+            Transaction {index + 1}
+          </p>
+          <p className="text-[12px] font-medium text-foreground">
+            {scenario.label}
+          </p>
+        </div>
+      ) : null}
+      <dl className="divide-y divide-border/70 px-3.5">
+        <div className="flex items-baseline justify-between gap-3 py-2.5">
+          <dt className="shrink-0 text-[12px] text-muted">Description</dt>
+          <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
+            {draft.description}
+          </dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 py-2.5">
+          <dt className="shrink-0 text-[12px] text-muted">Amount</dt>
+          <dd className="text-right text-[13px] font-medium tabular-nums text-foreground">
+            {formatNaira(nairaToKobo(draft.amount!))}
+          </dd>
+        </div>
+        {showPayment ? (
+          <div className="flex items-baseline justify-between gap-3 py-2.5">
+            <dt className="shrink-0 text-[12px] text-muted">Payment</dt>
+            <dd className="text-right text-[13px] font-medium text-foreground">
+              {getPaymentMethodLabel(draft.paymentMethod)}
+            </dd>
+          </div>
+        ) : null}
+        {showCustomer ? (
+          <div className="flex items-baseline justify-between gap-3 py-2.5">
+            <dt className="shrink-0 text-[12px] text-muted">Customer</dt>
+            <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
+              {draft.customerName ?? "Not provided"}
+            </dd>
+          </div>
+        ) : null}
+        {showSupplier ? (
+          <div className="flex items-baseline justify-between gap-3 py-2.5">
+            <dt className="shrink-0 text-[12px] text-muted">Supplier</dt>
+            <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
+              {draft.supplierName ?? "Not provided"}
+            </dd>
+          </div>
+        ) : null}
+        <div className="flex items-baseline justify-between gap-3 py-2.5">
+          <dt className="shrink-0 text-[12px] text-muted">Date</dt>
+          <dd className="text-right text-[13px] font-medium text-foreground">
+            {formatDateInput(draft.transactionDate!)}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+export function ConversationTransactionReview({
+  drafts,
+  pending,
+  disabled,
+  error,
+  onConfirm,
+  onMakeChanges,
+}: ConversationTransactionReviewProps) {
+  const multiple = drafts.length > 1;
 
   return (
     <section
@@ -54,57 +125,23 @@ export function ConversationTransactionReview({
         id="conversation-review-heading"
         className="mt-1 font-display text-[1.3rem] leading-tight tracking-[-0.01em]"
       >
-        Review transaction
+        {multiple ? `Review ${drafts.length} transactions` : "Review transaction"}
       </h2>
       <p className="mt-1 text-[13px] leading-5 text-muted">
-        Check these details before saving.
+        {multiple
+          ? "Check these details before saving. All transactions are saved together; if any one fails, none will be saved."
+          : "Check these details before saving."}
       </p>
 
-      <div className="mt-4 rounded-xl border border-border bg-surface-muted px-3.5 py-1">
-        <dl className="divide-y divide-border/70">
-          <div className="flex items-baseline justify-between gap-3 py-2.5">
-            <dt className="shrink-0 text-[12px] text-muted">Description</dt>
-            <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
-              {draft.description}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 py-2.5">
-            <dt className="shrink-0 text-[12px] text-muted">Amount</dt>
-            <dd className="text-right text-[13px] font-medium tabular-nums text-foreground">
-              {formatNaira(nairaToKobo(draft.amount!))}
-            </dd>
-          </div>
-          {showPayment ? (
-            <div className="flex items-baseline justify-between gap-3 py-2.5">
-              <dt className="shrink-0 text-[12px] text-muted">Payment</dt>
-              <dd className="text-right text-[13px] font-medium text-foreground">
-                {getPaymentMethodLabel(draft.paymentMethod)}
-              </dd>
-            </div>
-          ) : null}
-          {showCustomer ? (
-            <div className="flex items-baseline justify-between gap-3 py-2.5">
-              <dt className="shrink-0 text-[12px] text-muted">Customer</dt>
-              <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
-                {draft.customerName ?? "Not provided"}
-              </dd>
-            </div>
-          ) : null}
-          {showSupplier ? (
-            <div className="flex items-baseline justify-between gap-3 py-2.5">
-              <dt className="shrink-0 text-[12px] text-muted">Supplier</dt>
-              <dd className="min-w-0 break-words text-right text-[13px] font-medium text-foreground">
-                {draft.supplierName ?? "Not provided"}
-              </dd>
-            </div>
-          ) : null}
-          <div className="flex items-baseline justify-between gap-3 py-2.5">
-            <dt className="shrink-0 text-[12px] text-muted">Date</dt>
-            <dd className="text-right text-[13px] font-medium text-foreground">
-              {formatDateInput(draft.transactionDate!)}
-            </dd>
-          </div>
-        </dl>
+      <div className="mt-4 space-y-3">
+        {drafts.map((draft, index) => (
+          <DraftReviewCard
+            key={index}
+            draft={draft}
+            index={index}
+            showHeading={multiple}
+          />
+        ))}
       </div>
 
       {error ? (
@@ -133,7 +170,13 @@ export function ConversationTransactionReview({
               className="size-4 animate-spin motion-reduce:animate-none"
             />
           ) : null}
-          {pending ? "Saving transaction…" : "Confirm and save"}
+          {pending
+            ? multiple
+              ? "Saving transactions…"
+              : "Saving transaction…"
+            : multiple
+              ? `Confirm and save ${drafts.length} transactions`
+              : "Confirm and save"}
         </button>
         <button
           type="button"

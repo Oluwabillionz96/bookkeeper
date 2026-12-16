@@ -21,6 +21,8 @@ const interpretationStatuses = [
 
 const MAX_NAIRA_AMOUNT = Number.MAX_SAFE_INTEGER / 100;
 
+export const MAX_INTERPRETED_TRANSACTIONS = 5;
+
 export const transactionInterpretationStatusSchema = z.enum(
   interpretationStatuses,
 );
@@ -75,10 +77,20 @@ export const transactionDraftSchema = z
   })
   .strict();
 
+export const transactionDraftBatchSchema = z
+  .object({
+    drafts: z
+      .array(transactionDraftSchema)
+      .max(MAX_INTERPRETED_TRANSACTIONS),
+  })
+  .strict();
+
 export const transactionInterpretationSchema = z
   .object({
     status: transactionInterpretationStatusSchema,
-    draft: transactionDraftSchema,
+    drafts: z
+      .array(transactionDraftSchema)
+      .max(MAX_INTERPRETED_TRANSACTIONS),
     question: z
       .string()
       .trim()
@@ -93,12 +105,25 @@ export const transactionInterpretationSchema = z
   .strict()
   .superRefine((value, ctx) => {
     if (value.status === "ready") {
-      for (const issue of getDraftIssues(value.draft)) {
+      if (value.drafts.length === 0) {
         ctx.addIssue({
           code: "custom",
-          path: ["draft", issue.field],
-          message: issue.message,
+          path: ["drafts"],
+          message: "At least one transaction is required",
         });
+      }
+
+      for (const [index, draft] of value.drafts.entries()) {
+        for (const issue of getDraftIssues(draft)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["drafts", index, issue.field],
+            message:
+              value.drafts.length > 1
+                ? `Transaction ${index + 1}: ${issue.message}`
+                : issue.message,
+          });
+        }
       }
 
       if (value.question !== null) {
@@ -161,6 +186,9 @@ export type TransactionInterpretationStatus = z.infer<
   typeof transactionInterpretationStatusSchema
 >;
 export type TransactionDraft = z.infer<typeof transactionDraftSchema>;
+export type TransactionDraftBatch = z.infer<
+  typeof transactionDraftBatchSchema
+>;
 export type TransactionInterpretation = z.infer<
   typeof transactionInterpretationSchema
 >;
@@ -182,27 +210,47 @@ export function normalizeTransactionDraft(draft: unknown): unknown {
   return { ...draft, supplierName: null };
 }
 
-export function parseStoredTransactionDraft(
-  draft: unknown,
-): TransactionDraft | null {
-  const parsed = transactionDraftSchema.safeParse(
-    normalizeTransactionDraft(draft),
-  );
+export function normalizeTransactionDraftBatch(
+  batch: unknown,
+): { drafts: unknown[] } {
+  if (Array.isArray(batch)) {
+    return { drafts: batch.map((draft) => normalizeTransactionDraft(draft)) };
+  }
 
-  return parsed.success ? parsed.data : null;
+  if (batch === null || typeof batch !== "object") {
+    return { drafts: [] };
+  }
+
+  if ("drafts" in batch && Array.isArray(batch.drafts)) {
+    return {
+      drafts: batch.drafts.map((draft) => normalizeTransactionDraft(draft)),
+    };
+  }
+
+  return { drafts: [normalizeTransactionDraft(batch)] };
 }
 
-export function parseReadyTransactionDraft(
-  draft: unknown,
-): TransactionDraft | null {
+export function parseStoredTransactionDrafts(
+  batch: unknown,
+): TransactionDraft[] {
+  const parsed = transactionDraftBatchSchema.safeParse(
+    normalizeTransactionDraftBatch(batch),
+  );
+
+  return parsed.success ? parsed.data.drafts : [];
+}
+
+export function parseReadyTransactionDrafts(
+  batch: unknown,
+): TransactionDraft[] | null {
   const parsed = transactionInterpretationSchema.safeParse({
     status: "ready",
-    draft: normalizeTransactionDraft(draft),
+    ...normalizeTransactionDraftBatch(batch),
     question: null,
     explanation: null,
   });
 
-  return parsed.success ? parsed.data.draft : null;
+  return parsed.success ? parsed.data.drafts : null;
 }
 
 export function parseTransactionDateInput(value: string) {
