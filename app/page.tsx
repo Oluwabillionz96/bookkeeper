@@ -290,12 +290,14 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 border-b border-border/80 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-5 px-5 sm:px-8">
-          <Brand />
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-5 px-5 sm:px-8">
+          <div className="shrink-0">
+            <Brand />
+          </div>
 
           <nav
             aria-label="Landing page"
-            className="ml-auto hidden items-center gap-7 text-sm font-medium text-muted md:flex"
+            className="hidden flex-1 items-center justify-center gap-7 text-sm font-medium text-muted md:flex"
           >
             <a
               href="#features"
@@ -323,7 +325,7 @@ export default function Home() {
             </a>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <Link
               href="/login"
