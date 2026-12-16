@@ -144,14 +144,14 @@ The repository includes a tracked `.env.example` template with placeholders. Cre
 | `BOOKKEEPER_DB_URL` | Yes | Connection URL for the libSQL database. Use a local file URL such as `file:./local-dev.db`, or a Turso development database URL such as `libsql://<your-development-database>.turso.io`. |
 | `BOOKKEEPER_DB_AUTHTOKEN` | Yes | Auth token for a remote Turso database. Drizzle Kit's `turso` dialect requires a non-empty token even for a local file URL, so use a non-secret placeholder such as `local-dev-placeholder` for a local file. |
 | `BOOKKEEPER_GROQ_API_KEY` | Yes for AI-assisted recording | Bearer token sent to Groq to interpret chat messages and prepare transaction drafts. Manual recording, books, reports, and PDF exports work without it. |
-| `GROQ_BASE_URL` | No | Overrides the Groq API base URL. Defaults to `https://api.groq.com/openai/v1`. |
+| `GROQ_BASE_URL` | Yes for AI-assisted recording | Groq API base URL, without `/chat/completions`. On Netlify, make it available to the Functions scope. |
 | `BOOKKEEPER_GROQ_MODEL` | No | Overrides the Groq model name. Defaults to `openai/gpt-oss-20b`. |
 
 ### Development credentials
 
 - **Local file database:** No external account is needed. Use `file:./local-dev.db` with a placeholder token. `pnpm db:migrate` creates the file in the project root. The file and its WAL, SHM, and journal files are ignored by Git.
 - **Turso development database:** Create a database that belongs only to your development work in the Turso dashboard, copy its `libsql://` URL, and create an auth token for it. Use those values in `.env.local`. Contributors must use their own development database and must never point local development at production data.
-- **Groq API key:** Create an API key in the Groq console and set `BOOKKEEPER_GROQ_API_KEY`. Only add the optional overrides if you need a different endpoint or model.
+- **Groq configuration:** Create an API key in the Groq console and set `BOOKKEEPER_GROQ_API_KEY`. Set `GROQ_BASE_URL` to the base URL from Groq's API documentation. Set `BOOKKEEPER_GROQ_MODEL` only if you need a different model.
 
 ## Project Structure
 
