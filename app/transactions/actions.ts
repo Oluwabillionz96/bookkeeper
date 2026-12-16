@@ -61,7 +61,7 @@ export async function recordTransaction(
     }
 
     const { transaction } = await recordTransactionService(
-      parsed.data,
+      { ...parsed.data, source: "manual" },
       session.userId,
     );
 

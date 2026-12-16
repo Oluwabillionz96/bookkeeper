@@ -500,6 +500,7 @@ export async function confirmConversationTransaction(
             transactionDate: parseTransactionDateInput(
               draft.transactionDate!,
             ),
+            source: "ai",
             ...(draft.paymentMethod
               ? { paymentMethod: draft.paymentMethod }
               : {}),

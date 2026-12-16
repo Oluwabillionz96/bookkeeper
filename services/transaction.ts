@@ -47,16 +47,6 @@ const transactionScenarios = [
 
 export type TransactionScenario = (typeof transactionScenarios)[number];
 
-export type RecordTransactionInput = Pick<
-  Transaction,
-  "businessId" | "description" | "amount" | "transactionDate"
-> & {
-  scenario: TransactionScenario;
-  paymentMethod?: "cash" | "bank";
-  customerId?: string;
-  supplierId?: string;
-};
-
 export const ACCOUNT_CODES = {
   cash: "1001",
   bank: "1002",
@@ -85,83 +75,101 @@ const TRANSACTION_TYPE_BY_SCENARIO = {
   purchase_return: "purchase_return",
 } satisfies Record<TransactionScenario, Transaction["type"]>;
 
-export const recordTransactionSchema = z
-  .object({
-    businessId: z.string().min(1, { error: "Business ID is required" }),
-    description: z
-      .string()
-      .trim()
-      .min(1, { error: "Description is required" }),
-    amount: z
-      .number()
-      .finite()
-      .int()
-      .positive({ error: "Amount must be a positive integer in kobo" })
-      .max(Number.MAX_SAFE_INTEGER, { error: "Amount is too large" })
-      .refine(Number.isSafeInteger, { error: "Amount is too large" }),
-    scenario: z.enum(transactionScenarios),
-    transactionDate: z
-      .date({ error: "Transaction date is required" })
-      .refine(isBusinessDateOnly, {
-        error: "Transaction date must be a calendar date without a time of day",
-      }),
-    paymentMethod: z.enum(["cash", "bank"]).optional(),
-    customerId: z
-      .string()
-      .trim()
-      .min(1, { error: "Customer ID cannot be empty" })
-      .optional(),
-    supplierId: z
-      .string()
-      .trim()
-      .min(1, { error: "Supplier ID cannot be empty" })
-      .optional(),
+const recordTransactionBaseSchema = z.object({
+  businessId: z.string().min(1, { error: "Business ID is required" }),
+  description: z
+    .string()
+    .trim()
+    .min(1, { error: "Description is required" }),
+  amount: z
+    .number()
+    .finite()
+    .int()
+    .positive({ error: "Amount must be a positive integer in kobo" })
+    .max(Number.MAX_SAFE_INTEGER, { error: "Amount is too large" })
+    .refine(Number.isSafeInteger, { error: "Amount is too large" }),
+  scenario: z.enum(transactionScenarios),
+  transactionDate: z
+    .date({ error: "Transaction date is required" })
+    .refine(isBusinessDateOnly, {
+      error: "Transaction date must be a calendar date without a time of day",
+    }),
+  paymentMethod: z.enum(["cash", "bank"]).optional(),
+  customerId: z
+    .string()
+    .trim()
+    .min(1, { error: "Customer ID cannot be empty" })
+    .optional(),
+  supplierId: z
+    .string()
+    .trim()
+    .min(1, { error: "Supplier ID cannot be empty" })
+    .optional(),
+});
+
+type RecordTransactionFields = z.infer<typeof recordTransactionBaseSchema>;
+
+function validateTransactionScenario(
+  value: RecordTransactionFields,
+  ctx: z.RefinementCtx,
+) {
+  if (
+    requiresPaymentMethod(value.scenario) &&
+    value.paymentMethod === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["paymentMethod"],
+      message: "A payment method is required for this scenario",
+    });
+  }
+
+  if (
+    forbidsPaymentMethod(value.scenario) &&
+    value.paymentMethod !== undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["paymentMethod"],
+      message: "A payment method is not allowed for this scenario",
+    });
+  }
+
+  if (
+    requiresCustomerAttribution(value.scenario, value.paymentMethod) &&
+    value.customerId === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["customerId"],
+      message: "A customer is required for this transaction",
+    });
+  }
+
+  if (
+    requiresSupplierAttribution(value.scenario, value.paymentMethod) &&
+    value.supplierId === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["supplierId"],
+      message: "A supplier is required for this transaction",
+    });
+  }
+}
+
+export const recordTransactionSchema =
+  recordTransactionBaseSchema.superRefine(validateTransactionScenario);
+
+const recordTransactionWithSourceSchema = recordTransactionBaseSchema
+  .extend({
+    source: z.enum(["manual", "ai"]),
   })
-  .superRefine((value, ctx) => {
-    if (
-      requiresPaymentMethod(value.scenario) &&
-      value.paymentMethod === undefined
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["paymentMethod"],
-        message: "A payment method is required for this scenario",
-      });
-    }
+  .superRefine(validateTransactionScenario);
 
-    if (
-      forbidsPaymentMethod(value.scenario) &&
-      value.paymentMethod !== undefined
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["paymentMethod"],
-        message: "A payment method is not allowed for this scenario",
-      });
-    }
-
-    if (
-      requiresCustomerAttribution(value.scenario, value.paymentMethod) &&
-      value.customerId === undefined
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["customerId"],
-        message: "A customer is required for this transaction",
-      });
-    }
-
-    if (
-      requiresSupplierAttribution(value.scenario, value.paymentMethod) &&
-      value.supplierId === undefined
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["supplierId"],
-        message: "A supplier is required for this transaction",
-      });
-    }
-  });
+export type RecordTransactionInput = z.infer<
+  typeof recordTransactionWithSourceSchema
+>;
 
 export type TransactionDb = Parameters<
   Parameters<typeof db.transaction>[0]
@@ -392,7 +400,7 @@ export async function recordTransactionWithinTransaction(
     throw new AuthError();
   }
 
-  const parsed = recordTransactionSchema.safeParse(input);
+  const parsed = recordTransactionWithSourceSchema.safeParse(input);
 
   if (!parsed.success) {
     throw new ValidationError(
@@ -532,6 +540,7 @@ export async function recordTransactionWithinTransaction(
       amount: data.amount,
       type: TRANSACTION_TYPE_BY_SCENARIO[data.scenario],
       transactionDate: data.transactionDate,
+      source: data.source,
     })
     .returning();
 
