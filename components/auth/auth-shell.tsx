@@ -32,13 +32,24 @@ export function AuthShell({
           className="pointer-events-none absolute -right-24 top-1/3 h-72 w-72 rounded-full bg-glow opacity-30 blur-[100px]"
         />
 
-        <header className="relative flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-[7px] bg-accent font-display text-[17px] font-semibold leading-none text-accent-foreground">
-            B
-          </span>
-          <span className="font-display text-[19px] tracking-[-0.01em] text-panel-foreground">
-            Bookkeeper
-          </span>
+        <header className="relative flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-[7px] bg-accent font-display text-[17px] font-semibold leading-none text-accent-foreground">
+              B
+            </span>
+            <span className="font-display text-[19px] tracking-[-0.01em] text-panel-foreground">
+              Bookkeeper
+            </span>
+          </div>
+          <div className="flex items-center gap-2 lg:hidden">
+            <ThemeToggle />
+            <Link
+              href="/api/auth/logout"
+              className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+            >
+              Sign out
+            </Link>
+          </div>
         </header>
 
         <div className="relative mt-8 flex flex-col lg:mt-0 lg:flex-1 lg:justify-center lg:py-20">
@@ -57,10 +68,12 @@ export function AuthShell({
 
       <section className="relative bg-background px-5 sm:px-8 lg:h-screen lg:overflow-y-auto lg:border-l lg:border-border lg:px-14">
         <div className="absolute right-4 top-4 flex items-center gap-2 sm:right-6 sm:top-6">
-          <ThemeToggle />
+          <div className="hidden lg:block">
+            <ThemeToggle />
+          </div>
           <Link
             href="/api/auth/logout"
-            className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+            className="hidden min-h-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 lg:inline-flex"
           >
             Sign out
           </Link>
