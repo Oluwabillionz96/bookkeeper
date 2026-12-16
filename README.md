@@ -2,7 +2,7 @@
 
 Bookkeeper is a full-stack web application for small business bookkeeping. It is designed around Nigerian Naira (₦) records and gives a business owner one place to record transactions, keep double-entry books, and review financial reports.
 
-Small business owners often keep records in notebooks or separate spreadsheets. This makes it easy to lose track of who owes money, what the business owes, or how much cash and bank balance it holds. Bookkeeper helps a business keep organised financial records by turning each recorded transaction into balanced journal entries and deriving its books and reports from those records.
+Small business owners often keep records in notebooks or separate spreadsheets. This makes it easy to lose track of who owes money, what the business owes, or how much cash and bank balance it holds. Bookkeeper helps a business keep organised financial records by turning each recorded transaction into balanced journal entries, keeping its books and reports consistent with those records.
 
 Organised records can support future loan applications and financial assessment. Bookkeeper does not guarantee loan approval, and its reports are not audited financial statements. Lenders set their own requirements and make their own decisions.
 
@@ -31,7 +31,7 @@ Organised records can support future loan applications and financial assessment.
 
 ## Accounting Approach
 
-Bookkeeper keeps a transaction record and a double-entry journal for each business. The books and reports are derived from the journal lines, so they stay consistent with the recorded transactions.
+Bookkeeper keeps a transaction record and a double-entry journal for each business. General Ledger balances and entries are derived from journal lines. Subsidiary books such as Debtors and Creditors use transaction records and their customer or supplier relationships to identify individual balances, and they reconcile against their respective control accounts. Financial reports use the relevant accounting records and calculations. Together these stay consistent with the recorded transactions.
 
 ### Transactions, journal entries, and lines
 
@@ -52,13 +52,13 @@ Cash and bank sales refunds do not require a customer. Cash and bank purchase re
 The Income Statement uses the General Ledger account views for the selected period. With the fixed chart of accounts, its calculation is:
 
 ```text
-totalRevenue = (Sales Revenue - Sales Returns) + other revenue lines
-totalExpenses = Business Expenses + other expense lines
-netPurchases = Purchases - Purchase Returns
-preliminaryResult = totalRevenue - totalExpenses - netPurchases
+Total Revenue = Sales Revenue - Sales Returns
+Total Expenses = Business Expenses
+Net Purchases = Purchases - Purchase Returns
+Preliminary Result = Total Revenue - Total Expenses - Net Purchases
 ```
 
-Purchases are deducted in the preliminary result, but they are not included in `totalExpenses`. They are shown separately under **Purchases (inventory cost not adjusted)**. Bookkeeper does not track inventory quantities, closing stock, or Cost of Goods Sold, so inventory and Cost of Goods Sold adjustments are not included.
+The implementation also aggregates any other income or expense accounts if they are present, but the fixed chart of accounts contains none, so those lines are normally empty. Purchases are deducted in the preliminary result, but they are not included in `Total Expenses`. They are shown separately under **Purchases (inventory cost not adjusted)**. Bookkeeper does not track inventory quantities, closing stock, or Cost of Goods Sold, so inventory and Cost of Goods Sold adjustments are not included.
 
 The report is therefore not a complete Income Statement. It is unaudited and reports a **Preliminary financial result**, not final net profit or loss.
 
@@ -217,6 +217,10 @@ Other available scripts:
 
 ## Financial Reporting Limitations
 
+- AI-assisted recording is optional. Manual transaction recording is always available.
+- The application uses a fixed chart of accounts. Users cannot create custom accounts.
+- A Balance Sheet is not currently available.
+- A Cash Flow Statement is not currently available.
 - The Income Statement reports a **Preliminary financial result**, calculated as total revenue minus total expenses and net purchases. It is not labelled as net profit or net loss.
 - Purchases and purchase returns are shown separately under **Purchases (inventory cost not adjusted)** and are not counted as ordinary operating expenses.
 - Bookkeeper does not track inventory quantities, closing stock, or Cost of Goods Sold. Inventory and Cost of Goods Sold adjustments are not included in the Income Statement, so the preliminary result is not a final profit or loss figure. The report is not a complete or audited Income Statement.

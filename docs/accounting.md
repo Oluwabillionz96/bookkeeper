@@ -117,7 +117,7 @@ The Debtors Book groups Accounts Receivable lines by customer. The Creditors Boo
 
 ## How the books are derived
 
-All books and reports are derived from the journal lines. They do not keep separate copies of balances.
+General Ledger balances and entries are derived from journal lines. Subsidiary books such as Debtors and Creditors use transaction records and their customer or supplier relationships to identify individual balances, and they reconcile against their respective control accounts. Financial reports use the relevant accounting records and calculations. The books do not keep separate copies of balances.
 
 - The **General Journal** groups journal entry lines by journal entry and checks that each entry balances.
 - The **General Ledger** collects the journal lines for each account in date order and calculates a running balance using the account's normal balance side.
