@@ -24,8 +24,14 @@ export default function BusinessesWorkspaceLayout({
             Bookkeeper
           </span>
         </Link>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
+          <Link
+            href="/api/auth/logout"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+          >
+            Sign out
+          </Link>
         </div>
       </header>
 

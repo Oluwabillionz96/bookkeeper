@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -16,8 +17,8 @@ export function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <main className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative flex flex-col overflow-hidden bg-panel px-6 py-9 sm:px-10 lg:min-h-screen lg:px-14 lg:py-12">
+    <main className="grid min-h-screen grid-cols-1 lg:h-screen lg:overflow-hidden lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="relative flex flex-col overflow-hidden bg-panel px-6 py-9 sm:px-10 lg:h-screen lg:px-14 lg:py-12">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 [background-image:repeating-linear-gradient(to_bottom,transparent_0,transparent_43px,rgba(198,161,91,0.10)_43px,rgba(198,161,91,0.10)_44px)]"
@@ -54,11 +55,19 @@ export function AuthShell({
         </footer>
       </section>
 
-      <section className="relative flex items-center justify-center bg-background px-5 py-14 sm:px-8 lg:border-l lg:border-border lg:px-14">
-        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+      <section className="relative bg-background px-5 sm:px-8 lg:h-screen lg:overflow-y-auto lg:border-l lg:border-border lg:px-14">
+        <div className="absolute right-4 top-4 flex items-center gap-2 sm:right-6 sm:top-6">
           <ThemeToggle />
+          <Link
+            href="/api/auth/logout"
+            className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+          >
+            Sign out
+          </Link>
         </div>
-        {children}
+        <div className="flex min-h-full items-center justify-center py-14">
+          {children}
+        </div>
       </section>
     </main>
   );
