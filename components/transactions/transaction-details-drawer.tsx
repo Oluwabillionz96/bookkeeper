@@ -1,13 +1,7 @@
 "use client";
 
 import { ChevronDown, X } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  type MouseEvent,
-} from "react";
+import { useEffect, useId, useRef, type MouseEvent } from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 import { formatDate, formatNaira } from "@/libs/format";
@@ -55,16 +49,6 @@ export function TransactionDetailsDrawer({
       document.body.style.overflow = previousOverflow;
     };
   }, [transaction]);
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-
-    return () => {
-      if (dialog?.open) {
-        dialog.close();
-      }
-    };
-  }, []);
 
   function closeDialog() {
     dialogRef.current?.close();

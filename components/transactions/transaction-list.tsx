@@ -1,7 +1,14 @@
 "use client";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type { TransactionHistoryItem } from "@/app/businesses/actions";
 
@@ -17,6 +24,7 @@ export function TransactionList({
   transactions,
   initialSelectedTransactionId = null,
 }: TransactionListProps) {
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedTransactionId,
   );
@@ -24,11 +32,24 @@ export function TransactionList({
   const selectedTransaction =
     transactions.find((transaction) => transaction.id === selectedId) ?? null;
 
-  const closeDetails = useCallback(() => setSelectedId(null), []);
+  const closeDetails = useCallback(() => {
+    setSelectedId(null);
 
-  useLayoutEffect(() => {
-    return () => setSelectedId(null);
-  }, []);
+    const url = new URL(window.location.href);
+
+    if (!url.searchParams.has("transactionId")) {
+      return;
+    }
+
+    url.searchParams.delete("transactionId");
+    router.replace(`${url.pathname}${url.search}${url.hash}`, {
+      scroll: false,
+    });
+  }, [router]);
+
+  useEffect(() => {
+    setSelectedId(initialSelectedTransactionId);
+  }, [initialSelectedTransactionId]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowVirtualizer = useVirtualizer({
