@@ -19,7 +19,6 @@ import {
   type Supplier,
   type Transaction,
 } from "@/db/schema";
-import { initializeBusinessAccounts } from "@/libs/accounts";
 import { type CashBook } from "@/libs/cash-book";
 import { type CreditorsBook } from "@/libs/creditors";
 import { type DebtorsBook } from "@/libs/debtors";
@@ -29,15 +28,17 @@ import { type PurchasesBook } from "@/libs/purchases-book";
 import { type PurchasesReturnsBook } from "@/libs/purchases-returns-book";
 import { type SalesReturnsBook } from "@/libs/sales-returns-book";
 import { type SalesBook } from "@/libs/sales-book";
-import { logError } from "@/libs/errors";
+import { ConflictError, logError, ValidationError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
+import { createBusinessWithOpeningBalances } from "@/services/businesses";
 import { getCashBookByOwner } from "@/services/cash-book";
 import { getCreditorsByOwner } from "@/services/creditors";
 import { getCustomersByOwner } from "@/services/customers";
 import { getDebtorsByOwner } from "@/services/debtors";
 import { getGeneralJournalByOwner } from "@/services/general-journal";
 import { getGeneralLedgerByOwner } from "@/services/general-ledger";
+import { recordOpeningBalances } from "@/services/opening-balance";
 import { getPurchasesBookByOwner } from "@/services/purchases-book";
 import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-book";
 import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
@@ -47,10 +48,30 @@ import { ACCOUNT_CODES } from "@/services/transaction";
 
 const RECENT_TRANSACTIONS_LIMIT = 5;
 
+export type OpeningBalanceFieldErrors = {
+  openingDate?: string[];
+  cash?: string[];
+  bank?: string[];
+  customers?: string[];
+  suppliers?: string[];
+  [key: string]: string[] | undefined;
+};
+
+export type CreateBusinessFieldErrors = OpeningBalanceFieldErrors & {
+  name?: string[];
+};
+
 type CreateBusinessResult =
   | { status: "success" }
   | { status: "unauthenticated" }
-  | { status: "invalid"; fieldErrors: { name?: string[] } }
+  | { status: "invalid"; fieldErrors: CreateBusinessFieldErrors }
+  | { status: "error"; message: string };
+
+export type AddOpeningBalancesResult =
+  | { status: "success" }
+  | { status: "unauthenticated" }
+  | { status: "invalid"; fieldErrors: OpeningBalanceFieldErrors }
+  | { status: "conflict"; message: string }
   | { status: "error"; message: string };
 
 export async function getBusinesses() {
@@ -350,6 +371,7 @@ export async function getGeneralLedger(
 
 export async function createBusiness(input: {
   name: string;
+  openingBalances?: unknown;
 }): Promise<CreateBusinessResult> {
   const session = await getSession();
 
@@ -367,20 +389,63 @@ export async function createBusiness(input: {
   }
 
   try {
-    await db.transaction(async (tx) => {
-      const [business] = await tx
-        .insert(businesses)
-        .values({ ownerId: session.userId, name: parsed.data.name })
-        .returning({ id: businesses.id });
-
-      await initializeBusinessAccounts(business.id, tx);
+    await createBusinessWithOpeningBalances({
+      ownerId: session.userId,
+      name: parsed.data.name,
+      openingBalances: input.openingBalances,
     });
 
     updateTag(`businesses:${session.userId}`);
 
     return { status: "success" };
   } catch (error) {
+    if (error instanceof ValidationError) {
+      return { status: "invalid", fieldErrors: error.fieldErrors };
+    }
+
     logError("Business creation failed", error);
+    return { status: "error", message: "Something went wrong" };
+  }
+}
+
+export async function addOpeningBalances(
+  input: unknown,
+): Promise<AddOpeningBalancesResult> {
+  const session = await getSession();
+
+  if (!session) {
+    return { status: "unauthenticated" };
+  }
+
+  try {
+    const result = await recordOpeningBalances(input, session.userId);
+    const businessId = result.businessId;
+
+    updateTag(`business-dashboard:${businessId}`);
+    updateTag(`business-transactions:${businessId}`);
+    updateTag(`customers:${businessId}`);
+    updateTag(`suppliers:${businessId}`);
+    updateTag(`debtors:${businessId}`);
+    updateTag(`creditors:${businessId}`);
+    updateTag(`cash-book:${businessId}`);
+    updateTag(`sales-book:${businessId}`);
+    updateTag(`purchases-book:${businessId}`);
+    updateTag(`sales-returns-book:${businessId}`);
+    updateTag(`purchases-returns-book:${businessId}`);
+    updateTag(`general-journal:${businessId}`);
+    updateTag(`general-ledger:${businessId}`);
+
+    return { status: "success" };
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return { status: "invalid", fieldErrors: error.fieldErrors };
+    }
+
+    if (error instanceof ConflictError) {
+      return { status: "conflict", message: error.message };
+    }
+
+    logError("Opening balances failed", error);
     return { status: "error", message: "Something went wrong" };
   }
 }

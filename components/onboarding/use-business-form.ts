@@ -4,30 +4,55 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { createBusiness } from "@/app/businesses/actions";
+import { validateOpeningBalanceDraft } from "@/libs/opening-balance-form";
 import { getBusinessNameIssue } from "@/libs/validation";
+
+import { useOpeningBalanceFields } from "@/components/opening-balances/use-opening-balance-fields";
 
 export type BusinessFieldErrors = {
   name?: string[];
+  openingDate?: string[];
+  cash?: string[];
+  bank?: string[];
+  customers?: string[];
+  suppliers?: string[];
+  form?: string[];
+  [key: string]: string[] | undefined;
 };
 
-export function useBusinessForm() {
+export function useBusinessForm(initialOpeningDate?: string) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<BusinessFieldErrors>({});
   const [name, setName] = useState("");
 
-  function changeName(value: string) {
-    setName(value);
+  function clearFieldError(field: keyof BusinessFieldErrors) {
     setError(null);
-    setFieldErrors((previous) =>
-      previous.name ? { ...previous, name: undefined } : previous,
-    );
+    setFieldErrors((previous) => {
+      if (!previous[field] && (field === "name" || !previous.form)) {
+        return previous;
+      }
+
+      const next = { ...previous };
+      delete next[field];
+
+      if (field !== "name") {
+        delete next.form;
+      }
+
+      return next;
+    });
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const opening = useOpeningBalanceFields(initialOpeningDate, clearFieldError);
 
+  function changeName(value: string) {
+    setName(value);
+    clearFieldError("name");
+  }
+
+  async function submitBusiness(skipOpeningBalances: boolean) {
     if (pending) {
       return;
     }
@@ -35,9 +60,28 @@ export function useBusinessForm() {
     setError(null);
 
     const nameIssue = getBusinessNameIssue(name);
+    const nextFieldErrors: BusinessFieldErrors = {};
 
     if (nameIssue) {
-      setFieldErrors({ name: [nameIssue] });
+      nextFieldErrors.name = [nameIssue];
+    }
+
+    let openingPayload: ReturnType<
+      typeof validateOpeningBalanceDraft
+    >["payload"] | null = null;
+
+    if (!skipOpeningBalances) {
+      const openingValidation = validateOpeningBalanceDraft(opening.draft);
+
+      Object.assign(nextFieldErrors, openingValidation.errors);
+
+      if (openingValidation.hasNonBlankInput) {
+        openingPayload = openingValidation.payload;
+      }
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
       return;
     }
 
@@ -45,7 +89,10 @@ export function useBusinessForm() {
     setPending(true);
 
     try {
-      const result = await createBusiness({ name: name.trim() });
+      const result = await createBusiness({
+        name: name.trim(),
+        openingBalances: skipOpeningBalances ? null : openingPayload,
+      });
 
       if (result.status === "success") {
         router.push("/businesses");
@@ -72,12 +119,23 @@ export function useBusinessForm() {
     }
   }
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await submitBusiness(false);
+  }
+
+  async function handleSkip() {
+    await submitBusiness(true);
+  }
+
   return {
     pending,
     error,
     fieldErrors,
     name,
+    opening,
     changeName,
     handleSubmit,
+    handleSkip,
   };
 }

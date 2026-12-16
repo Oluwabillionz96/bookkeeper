@@ -34,6 +34,8 @@ export async function CashBookView({
   ]);
   const filteredEntries = filterCashBookEntries(cashBook.entries, filters);
   const totals = getCashBookTotals(filteredEntries);
+  const hasOpeningBalance =
+    cashBook.openingBalance.cash !== 0 || cashBook.openingBalance.bank !== 0;
   const hasActiveFilters =
     filters.from !== null ||
     filters.to !== null ||
@@ -127,6 +129,20 @@ export async function CashBookView({
           meta={`Selected period: ${periodLabel}`}
         />
         <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {hasOpeningBalance ? (
+            <>
+              <SummaryCard
+                label="Opening cash"
+                value={cashBook.openingBalance.cash}
+                hint="Starting balance"
+              />
+              <SummaryCard
+                label="Opening bank"
+                value={cashBook.openingBalance.bank}
+                hint="Starting balance"
+              />
+            </>
+          ) : null}
           <SummaryCard
             label="Cash balance"
             value={cashBook.closingBalance.cash}
@@ -160,10 +176,17 @@ export async function CashBookView({
         />
 
         {cashBook.entries.length === 0 ? (
-          <BookEmptyState
-            title="No cash or bank activity yet"
-            message="Record a transaction paid with cash or bank to start building your cash book."
-          />
+          hasOpeningBalance ? (
+            <BookEmptyState
+              title="Opening balances recorded"
+              message="Your opening cash and bank balances are included in the totals above. Record a cash or bank transaction to start building the cash book."
+            />
+          ) : (
+            <BookEmptyState
+              title="No cash or bank activity yet"
+              message="Record a transaction paid with cash or bank to start building your cash book."
+            />
+          )
         ) : filteredEntries.length === 0 ? (
           <BookEmptyState
             title="No matching transactions"

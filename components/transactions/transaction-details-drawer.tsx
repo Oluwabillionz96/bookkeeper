@@ -63,6 +63,8 @@ export function TransactionDetailsDrawer({
   const transactionIsMoneyIn = transaction
     ? isMoneyIn(transaction.type)
     : false;
+  const transactionIsOpeningBalance =
+    transaction?.type === "opening_balance";
   const totalDebit =
     transaction?.journalLines.reduce((total, line) => total + line.debit, 0) ??
     0;
@@ -106,19 +108,33 @@ export function TransactionDetailsDrawer({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p
                 className={`font-display text-[2rem] leading-none tracking-[-0.02em] tabular-nums ${
-                  transactionIsMoneyIn ? "text-success-text" : "text-error"
+                  transactionIsOpeningBalance
+                    ? "text-foreground"
+                    : transactionIsMoneyIn
+                      ? "text-success-text"
+                      : "text-error"
                 }`}
               >
-                <span aria-hidden="true">
-                  {transactionIsMoneyIn ? "+" : "−"}
-                </span>
+                {transactionIsOpeningBalance ? null : (
+                  <span aria-hidden="true">
+                    {transactionIsMoneyIn ? "+" : "−"}
+                  </span>
+                )}
                 <span className="sr-only">
-                  {transactionIsMoneyIn ? "Money received: " : "Money spent: "}
+                  {transactionIsOpeningBalance
+                    ? "Opening balance: "
+                    : transactionIsMoneyIn
+                      ? "Money received: "
+                      : "Money spent: "}
                 </span>
                 {formatNaira(transaction.amount)}
               </p>
               <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-muted">
-                {transactionIsMoneyIn ? "Money in" : "Money out"}
+                {transactionIsOpeningBalance
+                  ? "Opening balance"
+                  : transactionIsMoneyIn
+                    ? "Money in"
+                    : "Money out"}
               </span>
             </div>
 
@@ -142,7 +158,10 @@ export function TransactionDetailsDrawer({
               <div className="flex items-start justify-between gap-4 px-4 py-3">
                 <dt className="text-sm text-muted">Payment method</dt>
                 <dd className="text-right text-sm font-medium text-foreground">
-                  {getPaymentMethodLabel(transaction.paymentMethod)}
+                  {getPaymentMethodLabel(
+                    transaction.paymentMethod,
+                    transaction.type,
+                  )}
                 </dd>
               </div>
               {transaction.customerName ? (

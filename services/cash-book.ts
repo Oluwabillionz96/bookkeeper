@@ -36,6 +36,7 @@ export async function getCashBookByOwner(
         transactionId: transactions.id,
         transactionDate: transactions.transactionDate,
         description: transactions.description,
+        transactionType: transactions.type,
         accountCode: accounts.code,
         normalBalance: accounts.normalBalance,
         debit: journalEntryLines.debit,

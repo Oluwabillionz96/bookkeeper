@@ -27,6 +27,10 @@ let db: (typeof import("@/db"))["db"];
 let initializeBusinessAccounts: (typeof import("@/libs/accounts"))["initializeBusinessAccounts"];
 let recordOpeningBalances: (typeof import("@/services/opening-balance"))["recordOpeningBalances"];
 let recordTransaction: (typeof import("@/services/transaction"))["recordTransaction"];
+let createBusinessWithOpeningBalances: (typeof import("@/services/businesses"))["createBusinessWithOpeningBalances"];
+let getCashBookByOwner: (typeof import("@/services/cash-book"))["getCashBookByOwner"];
+let getDebtorsByOwner: (typeof import("@/services/debtors"))["getDebtorsByOwner"];
+let getCreditorsByOwner: (typeof import("@/services/creditors"))["getCreditorsByOwner"];
 
 before(async () => {
   process.env.BOOKKEEPER_DB_URL = "file::memory:";
@@ -36,12 +40,21 @@ before(async () => {
   const accountsLib = await import("@/libs/accounts");
   const openingBalanceService = await import("@/services/opening-balance");
   const transactionService = await import("@/services/transaction");
+  const businessService = await import("@/services/businesses");
+  const cashBookService = await import("@/services/cash-book");
+  const debtorsService = await import("@/services/debtors");
+  const creditorsService = await import("@/services/creditors");
   const { migrate } = await import("drizzle-orm/libsql/migrator");
 
   db = dbModule.db;
   initializeBusinessAccounts = accountsLib.initializeBusinessAccounts;
   recordOpeningBalances = openingBalanceService.recordOpeningBalances;
   recordTransaction = transactionService.recordTransaction;
+  createBusinessWithOpeningBalances =
+    businessService.createBusinessWithOpeningBalances;
+  getCashBookByOwner = cashBookService.getCashBookByOwner;
+  getDebtorsByOwner = debtorsService.getDebtorsByOwner;
+  getCreditorsByOwner = creditorsService.getCreditorsByOwner;
 
   await migrate(db, {
     migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
@@ -734,4 +747,213 @@ test("rolls back all opening balance writes when a later component fails", async
   );
 
   assert.equal(retry.transactions.length, 1);
+});
+
+async function setupOwner(prefix: string) {
+  sequence += 1;
+  const userId = `${prefix}-user-${sequence}`;
+
+  await db.insert(users).values({
+    id: userId,
+    name: "Opening Flow Test User",
+    email: `${userId}@example.com`,
+    passwordHash: "not-used-in-test",
+  });
+
+  return userId;
+}
+
+test("creates a business and its opening balances in one transaction", async () => {
+  const ownerId = await setupOwner("create-flow");
+
+  const result = await createBusinessWithOpeningBalances({
+    ownerId,
+    name: "Opening Flow Business",
+    openingBalances: {
+      openingDate: "2020-01-01",
+      cash: "100.00",
+      bank: "200.00",
+      customers: [{ name: "Alice", amount: "300.00" }],
+      suppliers: [{ name: "Acme", amount: "50.00" }],
+    },
+  });
+
+  assert.ok(result.openingBalances);
+  assert.equal(result.openingBalances.transactions.length, 4);
+  assert.deepEqual(result.openingBalances.totals, {
+    cash: 10_000,
+    bank: 20_000,
+    customerReceivables: 30_000,
+    supplierPayables: 5_000,
+    ownersCapital: 55_000,
+  });
+
+  const [business] = await db
+    .select({ id: businesses.id, name: businesses.name })
+    .from(businesses)
+    .where(eq(businesses.id, result.businessId));
+  const accountRows = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(eq(accounts.businessId, result.businessId));
+  const transactionRows = await db
+    .select({ type: transactions.type })
+    .from(transactions)
+    .where(eq(transactions.businessId, result.businessId));
+
+  assert.equal(business?.id, result.businessId);
+  assert.equal(business?.name, "Opening Flow Business");
+  assert.ok(accountRows.length > 0);
+  assert.deepEqual(
+    transactionRows.map((row) => row.type),
+    Array(4).fill("opening_balance"),
+  );
+});
+
+test("creates a zero-balance business when opening balances are skipped", async () => {
+  const ownerId = await setupOwner("skip-flow");
+
+  const result = await createBusinessWithOpeningBalances({
+    ownerId,
+    name: "Skipped Opening Business",
+    openingBalances: null,
+  });
+
+  assert.equal(result.openingBalances, null);
+
+  const accountRows = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(eq(accounts.businessId, result.businessId));
+  const transactionRows = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(eq(transactions.businessId, result.businessId));
+
+  assert.ok(accountRows.length > 0);
+  assert.equal(transactionRows.length, 0);
+});
+
+test("does not create a business when opening balances are invalid", async () => {
+  const ownerId = await setupOwner("invalid-create");
+
+  await assert.rejects(
+    createBusinessWithOpeningBalances({
+      ownerId,
+      name: "Invalid Opening Business",
+      openingBalances: {
+        openingDate: "2999-01-01",
+        cash: "10.00",
+      },
+    }),
+    ValidationError,
+  );
+
+  await assert.rejects(
+    createBusinessWithOpeningBalances({
+      ownerId,
+      name: "Invalid Opening Business",
+      openingBalances: "not-an-object",
+    }),
+    ValidationError,
+  );
+
+  const businessRows = await db
+    .select({ id: businesses.id })
+    .from(businesses)
+    .where(eq(businesses.ownerId, ownerId));
+
+  assert.equal(businessRows.length, 0);
+});
+
+test("rolls back business creation when opening balance posting fails", async () => {
+  const ownerId = await setupOwner("rollback-create");
+  const accountRowsBefore = await db
+    .select({ id: accounts.id })
+    .from(accounts);
+
+  await db.run(sql.raw("DROP TRIGGER IF EXISTS fail_create_supplier_insert"));
+  await db.run(
+    sql.raw(
+      `CREATE TRIGGER fail_create_supplier_insert
+       BEFORE INSERT ON suppliers
+       WHEN NEW.name = 'Exploding Supplier'
+       BEGIN
+         SELECT RAISE(ABORT, 'forced supplier failure');
+       END`,
+    ),
+  );
+
+  try {
+    await assert.rejects(
+      createBusinessWithOpeningBalances({
+        ownerId,
+        name: "Rollback Business",
+        openingBalances: {
+          openingDate: "2020-01-01",
+          cash: "100.00",
+          suppliers: [{ name: "Exploding Supplier", amount: "25.00" }],
+        },
+      }),
+      (error: unknown) => {
+        assert.ok(error instanceof DBError);
+        return true;
+      },
+    );
+  } finally {
+    await db.run(
+      sql.raw("DROP TRIGGER IF EXISTS fail_create_supplier_insert"),
+    );
+  }
+
+  const businessRows = await db
+    .select({ id: businesses.id })
+    .from(businesses)
+    .where(eq(businesses.ownerId, ownerId));
+  const accountRowsAfter = await db
+    .select({ id: accounts.id })
+    .from(accounts);
+
+  assert.equal(businessRows.length, 0);
+  assert.equal(accountRowsAfter.length, accountRowsBefore.length);
+});
+
+test("book services classify opening balances as starting balances", async () => {
+  const { businessId, userId } = await setupBusiness("books");
+
+  await recordOpeningBalances(
+    {
+      businessId,
+      openingDate: "2020-01-01",
+      cash: "100.00",
+      bank: "200.00",
+      customers: [{ name: "Alice", amount: "300.00" }],
+      suppliers: [{ name: "Acme", amount: "50.00" }],
+    },
+    userId,
+  );
+
+  const cashBook = await getCashBookByOwner({ userId, businessId });
+  assert.ok(cashBook);
+  assert.deepEqual(cashBook.openingBalance, { cash: 10_000, bank: 20_000 });
+  assert.deepEqual(cashBook.closingBalance, { cash: 10_000, bank: 20_000 });
+  assert.equal(cashBook.entries.length, 0);
+
+  const debtors = await getDebtorsByOwner({ userId, businessId });
+  assert.ok(debtors);
+  const alice = debtors.accounts.find((account) => account.name === "Alice");
+  assert.ok(alice);
+  assert.equal(alice.closingBalance, 30_000);
+  assert.equal(alice.totalCreditSales, 0);
+  assert.equal(alice.entries[0]?.kind, "opening_balance");
+  assert.equal(debtors.reconciliation.isReconciled, true);
+
+  const creditors = await getCreditorsByOwner({ userId, businessId });
+  assert.ok(creditors);
+  const acme = creditors.accounts.find((account) => account.name === "Acme");
+  assert.ok(acme);
+  assert.equal(acme.closingBalance, 5_000);
+  assert.equal(acme.totalCreditPurchases, 0);
+  assert.equal(acme.entries[0]?.kind, "opening_balance");
+  assert.equal(creditors.reconciliation.isReconciled, true);
 });

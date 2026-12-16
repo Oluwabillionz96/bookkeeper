@@ -1,3 +1,5 @@
+import type { TransactionType } from "@/libs/transaction-display";
+
 import {
   getDateRangeBounds,
   isWithinDateRange,
@@ -21,6 +23,7 @@ export type CashBookLineRow = {
   transactionId: string;
   transactionDate: Date;
   description: string;
+  transactionType: TransactionType;
   accountCode: string;
   normalBalance: "debit" | "credit";
   debit: number;
@@ -146,13 +149,29 @@ export function buildCashBook({
   business: CashBook["business"];
   rows: CashBookLineRow[];
 }): CashBook {
-  const balances: CashBookAccountBalances = { cash: 0, bank: 0 };
-  const entries: CashBookEntry[] = [];
+  const openingBalance: CashBookAccountBalances = { cash: 0, bank: 0 };
+  const sortedRows = [...rows].sort(compareLineRows);
 
-  for (const row of [...rows].sort(compareLineRows)) {
+  for (const row of sortedRows) {
     const paymentAccount = getPaymentAccount(row.accountCode);
 
-    if (!paymentAccount) {
+    if (!paymentAccount || row.transactionType !== "opening_balance") {
+      continue;
+    }
+
+    openingBalance[paymentAccount] +=
+      row.normalBalance === "debit"
+        ? row.debit - row.credit
+        : row.credit - row.debit;
+  }
+
+  const balances: CashBookAccountBalances = { ...openingBalance };
+  const entries: CashBookEntry[] = [];
+
+  for (const row of sortedRows) {
+    const paymentAccount = getPaymentAccount(row.accountCode);
+
+    if (!paymentAccount || row.transactionType === "opening_balance") {
       continue;
     }
 
@@ -178,7 +197,7 @@ export function buildCashBook({
 
   return {
     business,
-    openingBalance: { cash: 0, bank: 0 },
+    openingBalance,
     closingBalance: { ...balances },
     entries,
   };

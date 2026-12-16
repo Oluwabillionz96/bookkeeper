@@ -13,8 +13,8 @@ export default function OnboardingPage() {
   return (
     <AuthShell
       headline="Start with a name."
-      description="Every set of books begins with a business. Name yours and we'll give the numbers a home."
-      footer="Only the name is needed to begin."
+      description="Every set of books begins with a business. Name yours, then add what it already has — or start from zero."
+      footer="Only the name is required. Opening balances are optional and can be added later."
     >
       <BusinessForm />
     </AuthShell>

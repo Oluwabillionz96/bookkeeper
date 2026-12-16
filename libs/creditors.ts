@@ -14,7 +14,8 @@ export type CreditorEntryKind =
   | "credit_purchase"
   | "payment"
   | "credit_return"
-  | "adjustment";
+  | "adjustment"
+  | "opening_balance";
 
 export type CreditorLineRow = {
   lineId: string;
@@ -115,6 +116,10 @@ type AccountGroup = {
 };
 
 function classifyEntryKind(row: CreditorLineRow): CreditorEntryKind {
+  if (row.transactionType === "opening_balance") {
+    return "opening_balance";
+  }
+
   if (row.credit > 0) {
     return "credit_purchase";
   }
@@ -431,6 +436,10 @@ export function getCreditorEntryKindLabel(kind: CreditorEntryKind) {
 
   if (kind === "credit_return") {
     return "Credit return";
+  }
+
+  if (kind === "opening_balance") {
+    return "Opening balance";
   }
 
   return "Adjustment";

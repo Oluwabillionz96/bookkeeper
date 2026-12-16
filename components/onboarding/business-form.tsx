@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, Check, LoaderCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 
 import { TextField } from "@/components/auth/text-field";
+import { OpeningBalanceFields } from "@/components/opening-balances/opening-balance-fields";
 
 import { useBusinessForm } from "./use-business-form";
 
@@ -13,6 +14,7 @@ type BusinessFormProps = {
   description?: string;
   backHref?: string;
   showSkip?: boolean;
+  initialOpeningDate?: string;
 };
 
 export function BusinessForm({
@@ -21,11 +23,12 @@ export function BusinessForm({
   description = "A business is the home for your books. It keeps income, expenses, and reports together, so every number has a place from day one.",
   backHref,
   showSkip = true,
+  initialOpeningDate,
 }: BusinessFormProps) {
-  const form = useBusinessForm();
+  const form = useBusinessForm(initialOpeningDate);
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-xl">
       {backHref ? (
         <Link
           href={backHref}
@@ -42,32 +45,6 @@ export function BusinessForm({
         {title}
       </h2>
       <p className="mt-2 text-[15px] leading-6 text-muted">{description}</p>
-
-      <div className="mt-5 rounded-lg border border-border bg-surface-muted px-4 py-3">
-        <ul className="space-y-1.5 text-[13px] leading-5 text-muted">
-          <li className="flex gap-2">
-            <Check
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
-              aria-hidden="true"
-            />
-            Track income and expenses in one place.
-          </li>
-          <li className="flex gap-2">
-            <Check
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
-              aria-hidden="true"
-            />
-            Keep reports tied to the right set of books.
-          </li>
-          <li className="flex gap-2">
-            <Check
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success"
-              aria-hidden="true"
-            />
-            Add more businesses later when you need them.
-          </li>
-        </ul>
-      </div>
 
       {form.error ? (
         <div
@@ -90,10 +67,15 @@ export function BusinessForm({
           onChange={form.changeName}
         />
 
+        <OpeningBalanceFields
+          fields={form.opening}
+          errors={form.fieldErrors}
+        />
+
         <button
           type="submit"
           disabled={form.pending}
-          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-[15px] font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-[15px] font-medium text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {form.pending ? (
             <>
@@ -111,14 +93,17 @@ export function BusinessForm({
 
       {showSkip ? (
         <div className="mt-6 text-center">
-          <Link
-            href="/businesses"
-            className="text-sm font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover"
+          <button
+            type="button"
+            onClick={form.handleSkip}
+            disabled={form.pending}
+            className="text-sm font-medium text-primary underline underline-offset-4 transition hover:text-primary-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Skip for now
-          </Link>
-          <p className="mt-1 text-xs leading-5 text-subtle">
-            You can add a business later.
+          </button>
+          <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-subtle">
+            Create the business with zero opening balances. You can add them
+            later from the dashboard.
           </p>
         </div>
       ) : null}

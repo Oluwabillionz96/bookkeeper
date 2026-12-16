@@ -11,6 +11,7 @@ type TextFieldProps = {
   prefix?: string;
   inputMode?: "text" | "decimal" | "numeric";
   describedBy?: string;
+  required?: boolean;
   value: string;
   error?: string;
   className?: string;
@@ -28,6 +29,7 @@ export function TextField({
   prefix,
   inputMode,
   describedBy,
+  required = true,
   value,
   error,
   className,
@@ -57,7 +59,7 @@ export function TextField({
           autoComplete={autoComplete}
           placeholder={placeholder}
           inputMode={inputMode}
-          required
+          required={required}
           value={value}
           onBlur={onBlur}
           onChange={(event) => onChange(event.target.value)}

@@ -20,6 +20,7 @@ export function TransactionListItem({
   onSelect,
 }: TransactionListItemProps) {
   const transactionIsMoneyIn = isMoneyIn(transaction.type);
+  const transactionIsOpeningBalance = transaction.type === "opening_balance";
 
   return (
     <div>
@@ -41,18 +42,33 @@ export function TransactionListItem({
           <p className="mt-1 text-xs text-muted">
             {formatDate(transaction.transactionDate)}
             <span aria-hidden="true"> · </span>
-            {getPaymentMethodLabel(transaction.paymentMethod)}
+            {getPaymentMethodLabel(
+              transaction.paymentMethod,
+              transaction.type,
+            )}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <p
             className={`text-sm font-medium tabular-nums ${
-              transactionIsMoneyIn ? "text-success-text" : "text-error"
+              transactionIsOpeningBalance
+                ? "text-foreground"
+                : transactionIsMoneyIn
+                  ? "text-success-text"
+                  : "text-error"
             }`}
           >
-            <span aria-hidden="true">{transactionIsMoneyIn ? "+" : "−"}</span>
+            {transactionIsOpeningBalance ? null : (
+              <span aria-hidden="true">
+                {transactionIsMoneyIn ? "+" : "−"}
+              </span>
+            )}
             <span className="sr-only">
-              {transactionIsMoneyIn ? "Money received: " : "Money spent: "}
+              {transactionIsOpeningBalance
+                ? "Opening balance: "
+                : transactionIsMoneyIn
+                  ? "Money received: "
+                  : "Money spent: "}
             </span>
             {formatNaira(transaction.amount)}
           </p>

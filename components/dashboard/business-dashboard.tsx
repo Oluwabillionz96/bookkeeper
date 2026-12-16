@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { getBusinessDashboard } from "@/app/businesses/actions";
@@ -107,8 +107,16 @@ export async function BusinessDashboard({ params }: BusinessDashboardProps) {
             </h3>
             <p className="mt-1.5 max-w-md text-sm leading-6 text-muted">
               Record your first transaction to start seeing balances and
-              activity here.
+              activity here. If you already have cash, bank balances, or unpaid
+              customer and supplier balances, add them first.
             </p>
+            <Link
+              href={`/businesses/${business.id}/opening-balances`}
+              className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+            >
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+              Add opening balances
+            </Link>
           </div>
         )}
       </section>

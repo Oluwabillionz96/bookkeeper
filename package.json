@@ -9,7 +9,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "lint": "eslint",
-    "test": "tsx --test tests/date-handling.test.ts tests/date-migration.test.ts tests/opening-balance.test.ts tests/transaction-source.test.ts"
+    "test": "tsx --test tests/date-handling.test.ts tests/date-migration.test.ts tests/opening-balance.test.ts tests/opening-balance-form.test.ts tests/opening-balance-books.test.ts tests/transaction-source.test.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

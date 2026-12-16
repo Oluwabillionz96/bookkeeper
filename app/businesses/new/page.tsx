@@ -22,15 +22,14 @@ export default async function NewBusinessPage() {
   return (
     <AuthShell
       headline="A new set of books."
-      description="Add a business and keep its income, expenses, and reports together. You can switch between businesses from your businesses page."
-      footer="Only the name is needed to begin."
+      description="Add a business and keep its income, expenses, and reports together. You can add what it already has now, or start from zero and add opening balances later."
+      footer="Only the name is required. Opening balances are optional."
     >
       <BusinessForm
         eyebrow="New business"
         title="Add a business"
         description="Name the business you want to keep books for. You can add more later."
         backHref="/businesses"
-        showSkip={false}
       />
     </AuthShell>
   );

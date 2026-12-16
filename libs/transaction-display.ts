@@ -38,13 +38,20 @@ export function getTransactionTypeLabel(type: TransactionType) {
   return transactionTypeLabels[type];
 }
 
-export function getPaymentMethodLabel(method: TransactionPaymentMethod) {
+export function getPaymentMethodLabel(
+  method: TransactionPaymentMethod,
+  type?: TransactionType,
+) {
   if (method === "cash") {
     return "Cash";
   }
 
   if (method === "bank") {
     return "Bank";
+  }
+
+  if (type === "opening_balance") {
+    return "No payment";
   }
 
   return "On credit";
