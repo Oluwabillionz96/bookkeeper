@@ -28,7 +28,6 @@ import {
 } from "@/libs/transaction-scenarios";
 import type { TransactionScenario } from "@/services/transaction";
 
-const DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 const GROQ_TIMEOUT_MS = 30_000;
 
@@ -219,9 +218,14 @@ async function requestInterpretation(input: {
     });
   }
 
-  const baseUrl = (
-    process.env.GROQ_BASE_URL?.trim() || DEFAULT_GROQ_BASE_URL
-  ).replace(/\/+$/, "");
+  const baseUrl = process.env.GROQ_BASE_URL?.trim().replace(/\/+$/, "");
+
+  if (!baseUrl) {
+    throw new AppError("Groq API base URL is not configured", {
+      code: "GROQ_CONFIG_ERROR",
+    });
+  }
+
   const model =
     process.env.BOOKKEEPER_GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL;
 
