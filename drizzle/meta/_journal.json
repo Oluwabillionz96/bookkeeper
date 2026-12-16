@@ -106,6 +106,13 @@
       "when": 1797382833335,
       "tag": "0014_sour_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797423317152,
+      "tag": "0015_normalize_transaction_dates",
+      "breakpoints": true
     }
   ]
 }

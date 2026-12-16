@@ -1,3 +1,8 @@
+import {
+  BUSINESS_DAY_MS,
+  parseBusinessDate,
+} from "@/libs/business-date";
+
 export type DateRangeFilter = {
   from: string | null;
   to: string | null;
@@ -9,22 +14,7 @@ export type DateRangeBounds = {
 };
 
 export function parseDateInput(value: string | null): Date | null {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return null;
-  }
-
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
+  return parseBusinessDate(value);
 }
 
 export function getDateRangeBounds(filters: DateRangeFilter): DateRangeBounds {
@@ -33,7 +23,7 @@ export function getDateRangeBounds(filters: DateRangeFilter): DateRangeBounds {
 
   return {
     startTime: from ? from.getTime() : null,
-    endTime: to ? to.getTime() + 86_400_000 - 1 : null,
+    endTime: to ? to.getTime() + BUSINESS_DAY_MS - 1 : null,
   };
 }
 

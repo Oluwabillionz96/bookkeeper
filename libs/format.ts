@@ -1,3 +1,5 @@
+import { parseBusinessDate } from "@/libs/business-date";
+
 const nairaFormatter = new Intl.NumberFormat("en-NG", {
   style: "currency",
   currency: "NGN",
@@ -9,6 +11,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-NG", {
   day: "numeric",
   month: "short",
   year: "numeric",
+  timeZone: "UTC",
 });
 
 const dateInputFormatter = new Intl.DateTimeFormat("en-NG", {
@@ -27,7 +30,9 @@ export function formatDate(date: Date) {
 }
 
 export function formatDateInput(value: string) {
-  return dateInputFormatter.format(new Date(`${value}T00:00:00Z`));
+  const date = parseBusinessDate(value);
+
+  return date ? dateInputFormatter.format(date) : value;
 }
 
 export function formatDateRangeLabel(filters: {

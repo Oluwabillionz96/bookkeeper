@@ -155,6 +155,7 @@ export const transactions = sqliteTable(
         "purchase_return",
       ],
     }).notNull(),
+    // Date-only value: Unix seconds at 00:00 UTC for a business calendar date.
     transactionDate: integer("transaction_date", {
       mode: "timestamp",
     }).notNull(),

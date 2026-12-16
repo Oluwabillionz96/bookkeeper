@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseBusinessDate } from "@/libs/business-date";
 import {
   forbidsPaymentMethod,
   requiresCustomerAttribution,
@@ -49,7 +50,7 @@ export const transactionDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, {
     error: "Transaction date must use YYYY-MM-DD format",
   })
-  .refine(isValidCalendarDate, {
+  .refine((value) => parseBusinessDate(value) !== null, {
     error: "Transaction date must be a real calendar date",
   });
 
@@ -254,9 +255,13 @@ export function parseReadyTransactionDrafts(
 }
 
 export function parseTransactionDateInput(value: string) {
-  const [year, month, day] = value.split("-").map(Number);
+  const date = parseBusinessDate(value);
 
-  return new Date(year, month - 1, day);
+  if (!date) {
+    throw new RangeError("Transaction date must be a real calendar date");
+  }
+
+  return date;
 }
 
 export function nairaToKobo(amount: number) {
@@ -267,17 +272,6 @@ export function nairaToKobo(amount: number) {
   }
 
   return Math.round(parsed.data * 100);
-}
-
-function isValidCalendarDate(value: string) {
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
 }
 
 function getDraftIssues(draft: TransactionDraft) {

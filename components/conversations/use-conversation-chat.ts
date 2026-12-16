@@ -15,7 +15,7 @@ import {
   getConversation,
   retryConversationInterpretation,
   type AddUserMessageResult,
-} from "@/app/customers/actions";
+} from "@/app/conversations/actions";
 import type {
   Conversation,
   ConversationMessage,

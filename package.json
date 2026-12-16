@@ -8,7 +8,8 @@
     "start": "next start",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test tests/date-handling.test.ts tests/date-migration.test.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -32,6 +33,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "packageManager": "pnpm@12.25.1"

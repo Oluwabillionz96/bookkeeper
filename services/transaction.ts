@@ -21,6 +21,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/libs/errors";
+import { isBusinessDateOnly } from "@/libs/business-date";
 import { formatNaira } from "@/libs/format";
 import {
   forbidsPaymentMethod,
@@ -99,7 +100,11 @@ export const recordTransactionSchema = z
       .max(Number.MAX_SAFE_INTEGER, { error: "Amount is too large" })
       .refine(Number.isSafeInteger, { error: "Amount is too large" }),
     scenario: z.enum(transactionScenarios),
-    transactionDate: z.date({ error: "Transaction date is required" }),
+    transactionDate: z
+      .date({ error: "Transaction date is required" })
+      .refine(isBusinessDateOnly, {
+        error: "Transaction date must be a calendar date without a time of day",
+      }),
     paymentMethod: z.enum(["cash", "bank"]).optional(),
     customerId: z
       .string()

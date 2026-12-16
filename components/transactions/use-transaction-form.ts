@@ -12,6 +12,10 @@ import {
 import { createCustomer } from "@/app/customers/actions";
 import { createSupplier } from "@/app/suppliers/actions";
 import { recordTransaction } from "@/app/transactions/actions";
+import {
+  getTodayBusinessDateInput,
+  parseBusinessDate,
+} from "@/libs/business-date";
 import type { CustomerOption } from "@/libs/customers";
 import { formatNaira } from "@/libs/format";
 import type { SupplierOption } from "@/libs/suppliers";
@@ -44,14 +48,6 @@ const nairaInputFormatter = new Intl.NumberFormat("en-NG", {
 
 const REDIRECT_DELAY_MS = 900;
 
-function getTodayInputValue() {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-
-  return `${today.getFullYear()}-${month}-${day}`;
-}
-
 function parseAmountToKobo(value: string): number | null {
   const normalized = value.replace(/,/g, "").trim();
 
@@ -78,29 +74,6 @@ function formatAmountForInput(kobo: number) {
   return nairaInputFormatter.format(kobo / 100);
 }
 
-function parseTransactionDate(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-
-  if (!match) {
-    return null;
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(year, month - 1, day);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
 export function useTransactionForm(
   businessId: string,
   initialCustomers: CustomerOption[],
@@ -112,7 +85,9 @@ export function useTransactionForm(
   const [scenario, setScenario] = useState<TransactionScenario | "">("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [transactionDate, setTransactionDate] = useState(getTodayInputValue);
+  const [transactionDate, setTransactionDate] = useState(
+    getTodayBusinessDateInput,
+  );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [customers, setCustomers] =
     useState<CustomerOption[]>(initialCustomers);
@@ -155,7 +130,7 @@ export function useTransactionForm(
     setScenario("");
     setDescription("");
     setAmount("");
-    setTransactionDate(getTodayInputValue());
+    setTransactionDate(getTodayBusinessDateInput());
     setPaymentMethod(null);
     setCustomerId("");
     setShowNewCustomer(false);
@@ -464,7 +439,7 @@ export function useTransactionForm(
     const errors: TransactionFieldErrors = {};
     const trimmedDescription = description.trim();
     const amountKoboValue = parseAmountToKobo(amount);
-    const transactionDateValue = parseTransactionDate(transactionDate);
+    const transactionDateValue = parseBusinessDate(transactionDate);
     const scenarioConfig = scenario
       ? getTransactionScenarioConfig(scenario)
       : null;
