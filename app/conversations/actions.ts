@@ -613,6 +613,9 @@ export async function confirmConversationTransaction(
       revalidateTag(`general-ledger:${result.conversation.businessId}`, {
         expire: 0,
       });
+      revalidateTag(`trial-balance:${result.conversation.businessId}`, {
+        expire: 0,
+      });
       revalidateTag(`debtors:${result.conversation.businessId}`, {
         expire: 0,
       });

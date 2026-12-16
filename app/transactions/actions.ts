@@ -74,6 +74,7 @@ export async function recordTransaction(
     updateTag(`purchases-returns-book:${parsed.data.businessId}`);
     updateTag(`general-journal:${parsed.data.businessId}`);
     updateTag(`general-ledger:${parsed.data.businessId}`);
+    updateTag(`trial-balance:${parsed.data.businessId}`);
     updateTag(`debtors:${parsed.data.businessId}`);
     updateTag(`creditors:${parsed.data.businessId}`);
 

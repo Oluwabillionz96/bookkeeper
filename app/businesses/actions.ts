@@ -28,6 +28,10 @@ import { type PurchasesBook } from "@/libs/purchases-book";
 import { type PurchasesReturnsBook } from "@/libs/purchases-returns-book";
 import { type SalesReturnsBook } from "@/libs/sales-returns-book";
 import { type SalesBook } from "@/libs/sales-book";
+import {
+  type TrialBalance,
+  type TrialBalanceFilters,
+} from "@/libs/trial-balance";
 import { ConflictError, logError, ValidationError } from "@/libs/errors";
 import { getSession, readSession } from "@/libs/session";
 import { createBusinessSchema } from "@/libs/zodSchema";
@@ -44,6 +48,7 @@ import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-boo
 import { getSalesReturnsBookByOwner } from "@/services/sales-returns-book";
 import { getSalesBookByOwner } from "@/services/sales-book";
 import { getSuppliersByOwner } from "@/services/suppliers";
+import { getTrialBalanceByOwner } from "@/services/trial-balance";
 import { ACCOUNT_CODES } from "@/services/transaction";
 
 const RECENT_TRANSACTIONS_LIMIT = 5;
@@ -369,6 +374,30 @@ export async function getGeneralLedger(
   return generalLedger;
 }
 
+export async function getTrialBalance(
+  businessId: string,
+  filters: TrialBalanceFilters,
+): Promise<TrialBalance> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const trialBalance = await getTrialBalanceByOwnerCached(
+    session.userId,
+    businessId,
+    filters.asOf,
+    filters.includeZeroBalances,
+  );
+
+  if (!trialBalance) {
+    notFound();
+  }
+
+  return trialBalance;
+}
+
 export async function createBusiness(input: {
   name: string;
   openingBalances?: unknown;
@@ -434,6 +463,7 @@ export async function addOpeningBalances(
     updateTag(`purchases-returns-book:${businessId}`);
     updateTag(`general-journal:${businessId}`);
     updateTag(`general-ledger:${businessId}`);
+    updateTag(`trial-balance:${businessId}`);
 
     return { status: "success" };
   } catch (error) {
@@ -581,6 +611,24 @@ async function getGeneralLedgerByOwnerCached(
   cacheLife("minutes");
 
   return getGeneralLedgerByOwner({ userId, businessId });
+}
+
+async function getTrialBalanceByOwnerCached(
+  userId: string,
+  businessId: string,
+  asOf: string,
+  includeZeroBalances: boolean,
+): Promise<TrialBalance | null> {
+  "use cache";
+  cacheTag(`trial-balance:${businessId}`);
+  cacheLife("minutes");
+
+  return getTrialBalanceByOwner({
+    userId,
+    businessId,
+    asOf,
+    includeZeroBalances,
+  });
 }
 
 async function getBusinessDashboardByOwner(

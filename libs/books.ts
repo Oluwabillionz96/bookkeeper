@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Receipt,
   RotateCcw,
+  Scale,
   ShoppingBag,
   Truck,
   Undo2,
@@ -20,7 +21,8 @@ export type BookId =
   | "purchases-returns-book"
   | "creditors-book"
   | "general-journal"
-  | "general-ledger";
+  | "general-ledger"
+  | "trial-balance";
 
 export type BookDefinition = {
   id: BookId;
@@ -101,6 +103,14 @@ export const BOOKS: BookDefinition[] = [
       "Every account with its entries in date order and a running balance.",
     group: "Accounting",
     icon: NotebookText,
+  },
+  {
+    id: "trial-balance",
+    name: "Trial balance",
+    description:
+      "Each account's closing balance as of a date, with total debits and credits side by side.",
+    group: "Accounting",
+    icon: Scale,
   },
 ];
 
