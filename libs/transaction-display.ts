@@ -13,6 +13,7 @@ export const transactionTypeLabels = {
   owner_withdrawal: "Owner withdrawal",
   sales_return: "Sales return",
   purchase_return: "Purchase return",
+  opening_balance: "Opening balance",
 } satisfies Record<TransactionType, string>;
 
 const MONEY_IN_TYPES: ReadonlySet<TransactionType> = new Set([

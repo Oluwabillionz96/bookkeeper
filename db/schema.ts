@@ -153,6 +153,7 @@ export const transactions = sqliteTable(
         "owner_withdrawal",
         "sales_return",
         "purchase_return",
+        "opening_balance",
       ],
     }).notNull(),
     // Date-only value: Unix seconds at 00:00 UTC for a business calendar date.
@@ -182,7 +183,7 @@ export const transactions = sqliteTable(
     ),
     check(
       "transactions_type_valid",
-      sql`${table.type} IN ('sale', 'purchase', 'expense', 'customer_debt_repayment', 'supplier_debt_payment', 'owner_investment', 'owner_withdrawal', 'sales_return', 'purchase_return')`,
+      sql`${table.type} IN ('sale', 'purchase', 'expense', 'customer_debt_repayment', 'supplier_debt_payment', 'owner_investment', 'owner_withdrawal', 'sales_return', 'purchase_return', 'opening_balance')`,
     ),
   ],
 );

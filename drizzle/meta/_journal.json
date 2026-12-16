@@ -113,6 +113,13 @@
       "when": 1797423317152,
       "tag": "0015_normalize_transaction_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797426650183,
+      "tag": "0016_opening_balance_transaction_type",
+      "breakpoints": true
     }
   ]
 }
