@@ -24,6 +24,10 @@ import { type CreditorsBook } from "@/libs/creditors";
 import { type DebtorsBook } from "@/libs/debtors";
 import { type GeneralJournal } from "@/libs/general-journal";
 import { type GeneralLedger } from "@/libs/general-ledger";
+import {
+  type IncomeStatement,
+  type IncomeStatementFilters,
+} from "@/libs/income-statement";
 import { type PurchasesBook } from "@/libs/purchases-book";
 import { type PurchasesReturnsBook } from "@/libs/purchases-returns-book";
 import { type SalesReturnsBook } from "@/libs/sales-returns-book";
@@ -42,6 +46,7 @@ import { getCustomersByOwner } from "@/services/customers";
 import { getDebtorsByOwner } from "@/services/debtors";
 import { getGeneralJournalByOwner } from "@/services/general-journal";
 import { getGeneralLedgerByOwner } from "@/services/general-ledger";
+import { getIncomeStatementByOwner } from "@/services/income-statement";
 import { recordOpeningBalances } from "@/services/opening-balance";
 import { getPurchasesBookByOwner } from "@/services/purchases-book";
 import { getPurchasesReturnsBookByOwner } from "@/services/purchases-returns-book";
@@ -398,6 +403,30 @@ export async function getTrialBalance(
   return trialBalance;
 }
 
+export async function getIncomeStatement(
+  businessId: string,
+  filters: IncomeStatementFilters,
+): Promise<IncomeStatement> {
+  const session = await readSession();
+
+  if (!session) {
+    redirect("/api/auth/logout");
+  }
+
+  const incomeStatement = await getIncomeStatementByOwnerCached(
+    session.userId,
+    businessId,
+    filters.from,
+    filters.to,
+  );
+
+  if (!incomeStatement) {
+    notFound();
+  }
+
+  return incomeStatement;
+}
+
 export async function createBusiness(input: {
   name: string;
   openingBalances?: unknown;
@@ -464,6 +493,7 @@ export async function addOpeningBalances(
     updateTag(`general-journal:${businessId}`);
     updateTag(`general-ledger:${businessId}`);
     updateTag(`trial-balance:${businessId}`);
+    updateTag(`income-statement:${businessId}`);
 
     return { status: "success" };
   } catch (error) {
@@ -628,6 +658,24 @@ async function getTrialBalanceByOwnerCached(
     businessId,
     asOf,
     includeZeroBalances,
+  });
+}
+
+async function getIncomeStatementByOwnerCached(
+  userId: string,
+  businessId: string,
+  from: string | null,
+  to: string | null,
+): Promise<IncomeStatement | null> {
+  "use cache";
+  cacheTag(`income-statement:${businessId}`);
+  cacheLife("minutes");
+
+  return getIncomeStatementByOwner({
+    userId,
+    businessId,
+    from,
+    to,
   });
 }
 

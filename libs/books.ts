@@ -9,6 +9,7 @@ import {
   Users,
   Wallet,
   NotebookText,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,7 +23,8 @@ export type BookId =
   | "creditors-book"
   | "general-journal"
   | "general-ledger"
-  | "trial-balance";
+  | "trial-balance"
+  | "income-statement";
 
 export type BookDefinition = {
   id: BookId;
@@ -111,6 +113,14 @@ export const BOOKS: BookDefinition[] = [
       "Each account's closing balance as of a date, with total debits and credits side by side.",
     group: "Accounting",
     icon: Scale,
+  },
+  {
+    id: "income-statement",
+    name: "Income statement",
+    description:
+      "Revenue, expenses, purchases, and a preliminary financial result for a selected period.",
+    group: "Accounting",
+    icon: TrendingUp,
   },
 ];
 
