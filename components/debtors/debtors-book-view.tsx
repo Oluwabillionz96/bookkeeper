@@ -8,6 +8,7 @@ import { BookEmptyState } from "@/components/books/book-empty-state";
 import { BookFilterActions } from "@/components/books/book-filter-actions";
 import { BookNav } from "@/components/books/book-nav";
 import { BookSectionHeader } from "@/components/books/book-section-header";
+import { PdfDownloadLink } from "@/components/books/pdf-download-link";
 import { SummaryCard } from "@/components/books/summary-card";
 import {
   getDebtorsAccountViews,
@@ -44,6 +45,15 @@ export async function DebtorsBookView({
     filters.customer !== "all" ||
     filters.status !== "all";
   const clearHref = `/businesses/${businessId}/debtors-book`;
+  const pdfParams = new URLSearchParams();
+
+  if (filters.from) pdfParams.set("from", filters.from);
+  if (filters.to) pdfParams.set("to", filters.to);
+  if (filters.customer !== "all") pdfParams.set("customer", filters.customer);
+  if (filters.status !== "all") pdfParams.set("status", filters.status);
+
+  const pdfQuery = pdfParams.toString();
+  const pdfHref = `/businesses/${businessId}/debtors-book/pdf${pdfQuery ? `?${pdfQuery}` : ""}`;
   const periodLabel = formatDateRangeLabel(filters);
   const selectedAccount =
     filters.customer !== "all"
@@ -85,9 +95,10 @@ export async function DebtorsBookView({
             Customers who owe {debtors.business.name}, with credit sales,
             repayments, and outstanding balances calculated from Accounts
             Receivable (1101) journal lines. Historical movements without a
-            customer appear under Unassigned.
+            customer appear             under Unassigned.
           </p>
         </div>
+        <PdfDownloadLink href={pdfHref} />
       </section>
 
       <form

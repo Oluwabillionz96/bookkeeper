@@ -5,6 +5,7 @@ import { BookEmptyState } from "@/components/books/book-empty-state";
 import { BookFilterActions } from "@/components/books/book-filter-actions";
 import { BookNav } from "@/components/books/book-nav";
 import { BookSectionHeader } from "@/components/books/book-section-header";
+import { PdfDownloadLink } from "@/components/books/pdf-download-link";
 import { SummaryCard } from "@/components/books/summary-card";
 import { getTodayBusinessDateInput } from "@/libs/business-date";
 import { formatDateInput, formatNaira } from "@/libs/format";
@@ -30,6 +31,13 @@ export async function TrialBalanceView({
   const asOfLabel = formatDateInput(report.asOf);
   const difference = Math.abs(report.totalDebits - report.totalCredits);
   const accountWord = report.totalAccounts === 1 ? "account" : "accounts";
+  const pdfParams = new URLSearchParams({ asOf: report.asOf });
+
+  if (filters.includeZeroBalances) {
+    pdfParams.set("showAll", "1");
+  }
+
+  const pdfHref = `/businesses/${businessId}/trial-balance/pdf?${pdfParams.toString()}`;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-10 sm:py-14">
@@ -51,6 +59,7 @@ export async function TrialBalanceView({
             Debit balances and credit balances must add up to the same amount.
           </p>
         </div>
+        <PdfDownloadLink href={pdfHref} />
       </section>
 
       <form

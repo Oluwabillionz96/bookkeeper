@@ -6,6 +6,7 @@ import { BookEmptyState } from "@/components/books/book-empty-state";
 import { BookFilterActions } from "@/components/books/book-filter-actions";
 import { BookNav } from "@/components/books/book-nav";
 import { BookSectionHeader } from "@/components/books/book-section-header";
+import { PdfDownloadLink } from "@/components/books/pdf-download-link";
 import { SummaryCard } from "@/components/books/summary-card";
 import {
   filterCashBookEntries,
@@ -42,6 +43,15 @@ export async function CashBookView({
     filters.account !== "all" ||
     filters.money !== "all";
   const clearHref = `/businesses/${businessId}/cash-book`;
+  const pdfParams = new URLSearchParams();
+
+  if (filters.from) pdfParams.set("from", filters.from);
+  if (filters.to) pdfParams.set("to", filters.to);
+  if (filters.account !== "all") pdfParams.set("account", filters.account);
+  if (filters.money !== "all") pdfParams.set("money", filters.money);
+
+  const pdfQuery = pdfParams.toString();
+  const pdfHref = `/businesses/${businessId}/cash-book/pdf${pdfQuery ? `?${pdfQuery}` : ""}`;
   const periodLabel = formatDateRangeLabel(filters);
   const transactionIsInView =
     selectedTransactionId !== null &&
@@ -72,6 +82,7 @@ export async function CashBookView({
             {cashBook.business.name}.
           </p>
         </div>
+        <PdfDownloadLink href={pdfHref} />
       </section>
 
       <form

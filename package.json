@@ -9,16 +9,18 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "lint": "eslint",
-    "test": "tsx --test tests/date-handling.test.ts tests/date-migration.test.ts tests/opening-balance.test.ts tests/opening-balance-form.test.ts tests/opening-balance-books.test.ts tests/transaction-source.test.ts tests/trial-balance.test.ts tests/income-statement.test.ts"
+    "test": "tsx --test tests/date-handling.test.ts tests/date-migration.test.ts tests/opening-balance.test.ts tests/opening-balance-form.test.ts tests/opening-balance-books.test.ts tests/transaction-source.test.ts tests/trial-balance.test.ts tests/income-statement.test.ts tests/report-pdf.test.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "@next/env": "^16.5.0",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@tanstack/react-virtual": "^3.15.0",
     "argon2": "^0.45.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.88.0",
     "next": "16.5.0",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",

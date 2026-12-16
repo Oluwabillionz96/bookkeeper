@@ -5,6 +5,7 @@ import { BookEmptyState } from "@/components/books/book-empty-state";
 import { BookFilterActions } from "@/components/books/book-filter-actions";
 import { BookNav } from "@/components/books/book-nav";
 import { BookSectionHeader } from "@/components/books/book-section-header";
+import { PdfDownloadLink } from "@/components/books/pdf-download-link";
 import { SummaryCard } from "@/components/books/summary-card";
 import {
   formatDateInput,
@@ -49,6 +50,11 @@ export async function IncomeStatementView({
   const periodLabel = period.ok
     ? formatDateRangeLabel({ from: period.from, to: period.to })
     : "";
+  const pdfHref = period.ok
+    ? `/businesses/${businessId}/income-statement/pdf?${new URLSearchParams(
+        { from: period.from, to: period.to },
+      ).toString()}`
+    : null;
   const resultIsNegative = report ? report.preliminaryResult < 0 : false;
   const resultIsPositive = report ? report.preliminaryResult > 0 : false;
   const resultBannerClass = resultIsNegative
@@ -90,6 +96,7 @@ export async function IncomeStatementView({
               : "Revenue, expenses, and purchases for the selected reporting period."}
           </p>
         </div>
+        {pdfHref ? <PdfDownloadLink href={pdfHref} /> : null}
       </section>
 
       <form
