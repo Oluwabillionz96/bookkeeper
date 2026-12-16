@@ -52,6 +52,13 @@ export function useBusinessForm(initialOpeningDate?: string) {
     clearFieldError("name");
   }
 
+  function resetForm() {
+    setName("");
+    setError(null);
+    setFieldErrors({});
+    opening.reset();
+  }
+
   async function submitBusiness(skipOpeningBalances: boolean) {
     if (pending) {
       return;
@@ -95,6 +102,7 @@ export function useBusinessForm(initialOpeningDate?: string) {
       });
 
       if (result.status === "success") {
+        resetForm();
         router.push("/businesses");
         return;
       }

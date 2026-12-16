@@ -49,6 +49,15 @@ export function useOpeningBalanceFields(
     return `${prefix}-${nextRowId.current}`;
   }
 
+  function reset() {
+    nextRowId.current = 0;
+    setOpeningDate(initialOpeningDate ?? getTodayBusinessDateInput());
+    setCash("");
+    setBank("");
+    setCustomers([]);
+    setSuppliers([]);
+  }
+
   function changeOpeningDate(value: string) {
     setOpeningDate(value);
     clearFieldError("openingDate");
@@ -143,6 +152,7 @@ export function useOpeningBalanceFields(
     summary: getOpeningBalanceSummary(draft),
     hasAnyInput: hasOpeningBalanceInput(draft),
     draft,
+    reset,
     changeOpeningDate,
     changeCash: (value: string) => changeMoneyField("cash", value),
     changeBank: (value: string) => changeMoneyField("bank", value),

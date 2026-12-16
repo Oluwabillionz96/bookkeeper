@@ -42,6 +42,12 @@ export function useOpeningBalancesForm(businessId: string) {
 
   const opening = useOpeningBalanceFields(undefined, clearFieldError);
 
+  function resetForm() {
+    setError(null);
+    setFieldErrors({});
+    opening.reset();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -70,6 +76,7 @@ export function useOpeningBalancesForm(businessId: string) {
       });
 
       if (result.status === "success") {
+        resetForm();
         router.push(`/businesses/${businessId}`);
         return;
       }
