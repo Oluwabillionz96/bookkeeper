@@ -62,7 +62,7 @@ export type CreateBusinessFieldErrors = OpeningBalanceFieldErrors & {
 };
 
 type CreateBusinessResult =
-  | { status: "success" }
+  | { status: "success"; businessId: string }
   | { status: "unauthenticated" }
   | { status: "invalid"; fieldErrors: CreateBusinessFieldErrors }
   | { status: "error"; message: string };
@@ -389,7 +389,7 @@ export async function createBusiness(input: {
   }
 
   try {
-    await createBusinessWithOpeningBalances({
+    const business = await createBusinessWithOpeningBalances({
       ownerId: session.userId,
       name: parsed.data.name,
       openingBalances: input.openingBalances,
@@ -397,7 +397,7 @@ export async function createBusiness(input: {
 
     updateTag(`businesses:${session.userId}`);
 
-    return { status: "success" };
+    return { status: "success", businessId: business.businessId };
   } catch (error) {
     if (error instanceof ValidationError) {
       return { status: "invalid", fieldErrors: error.fieldErrors };

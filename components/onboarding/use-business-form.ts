@@ -103,7 +103,7 @@ export function useBusinessForm(initialOpeningDate?: string) {
 
       if (result.status === "success") {
         resetForm();
-        router.push("/businesses");
+        router.push(`/businesses/${result.businessId}`);
         return;
       }
 
