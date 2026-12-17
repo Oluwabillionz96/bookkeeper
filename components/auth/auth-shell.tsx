@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -43,12 +42,12 @@ export function AuthShell({
           </div>
           <div className="flex items-center gap-2 lg:hidden">
             <ThemeToggle />
-            <Link
+            <a
               href="/api/auth/logout"
               className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
             >
               Sign out
-            </Link>
+            </a>
           </div>
         </header>
 
@@ -71,12 +70,12 @@ export function AuthShell({
           <div className="hidden lg:block">
             <ThemeToggle />
           </div>
-          <Link
+          <a
             href="/api/auth/logout"
             className="hidden min-h-9 items-center justify-center rounded-lg px-2.5 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 lg:inline-flex"
           >
             Sign out
-          </Link>
+          </a>
         </div>
         <div className="flex min-h-full items-center justify-center py-14">
           {children}

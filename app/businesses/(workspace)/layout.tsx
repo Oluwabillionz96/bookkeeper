@@ -26,12 +26,12 @@ export default function BusinessesWorkspaceLayout({
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <Link
+          <a
             href="/api/auth/logout"
             className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
           >
             Sign out
-          </Link>
+          </a>
         </div>
       </header>
 
